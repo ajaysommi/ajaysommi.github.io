@@ -4,7 +4,6 @@
   if (!paper || !matchMedia('(min-width: 720px)').matches) return;
   const loader = paper.parentElement;
   if (loader.matches('.is-flying, .is-done')) return;
-  const field = paper.querySelector('svg');
   const between = (a, b) => a + Math.random() * (b - a);
   const svg = (parent, tag, attributes) => {
     const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -57,7 +56,54 @@
 
   // The slope is shared by all ink layers within a corner. Spacing varies
   // along the slope so the lowland, ridge and bank separate and meet again.
-  function relief(parent, width, height, inks) {
+  //
+  // Each corner is printed into a box of its own that fades and slides in,
+  // and its contour lines are drawn out by a wipe that crosses them the way
+  // they run. Both are plain movement and opacity of whole boxes, which the
+  // compositor plays by itself: however busy the page is setting itself up
+  // underneath, the print can't stutter. (Tracing each line along its own
+  // length meant drawing the whole field again on every frame.)
+  const flip = Math.random() < .5;
+  const keyframes = [];
+  // The field's own units: 1000 across, 700 down, stretched over the paper.
+  const pct = (v, of) => (v / of * 100).toFixed(4) + '%';
+  // A box over part of the field, holding a full-field layer that stays put.
+  const pane = (parent, cls, [x0, y0, x1, y1]) => {
+    const box = document.createElement('div');
+    box.className = cls;
+    Object.assign(box.style, { left: pct(x0, 1000), top: pct(y0, 700), width: pct(x1 - x0, 1000), height: pct(y1 - y0, 700) });
+    parent.append(box);
+    return box;
+  };
+  const fieldIn = (box, [x0, y0, x1, y1], cls = 'town-field-in') => {
+    const inner = document.createElement('div');
+    inner.className = cls;
+    const w = x1 - x0, h = y1 - y0;
+    Object.assign(inner.style, { left: pct(-x0, w), top: pct(-y0, h), width: pct(1000, w), height: pct(700, h) });
+    box.append(inner);
+    return inner;
+  };
+  const layer = (parent, transforms) => {
+    let g = svg(parent, 'svg', { viewBox: '0 0 1000 700', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+    for (const t of transforms) g = svg(g, 'g', { transform: t });
+    return g;
+  };
+  function relief(n, corner, width, height, inks, delay) {
+    // where a point of the corner's own drawing lands on the field
+    const at = (x, y) => {
+      let X = corner === 'ridge' ? 1000 - x : x;
+      const Y = corner === 'ridge' ? y : 700 - y;
+      if (flip) X = 1000 - X;
+      return [X, Y];
+    };
+    const place = [flip ? 'translate(1000 0) scale(-1 1)' : 'translate(0 0)',
+      corner === 'ridge' ? 'translate(1000 0) scale(-1 1)' : 'translate(0 700) scale(1 -1)'];
+    const all = [Infinity, Infinity, -Infinity, -Infinity], lines = [...all];
+    const grow = (b, [x, y], pad) => {
+      const [X, Y] = at(x, y);
+      b[0] = Math.min(b[0], X - pad); b[1] = Math.min(b[1], Y - pad);
+      b[2] = Math.max(b[2], X + pad); b[3] = Math.max(b[3], Y + pad);
+    };
     const bend = between(-.12, .12), phase = between(0, 2 * Math.PI);
     const drift = between(.09, .17);
     function shore(t, level) {
@@ -67,8 +113,10 @@
       return [level * x, level * y + (1 - level) * height * .16 * envelope * Math.sin(3 * Math.PI * t + phase)];
     }
     const pair = ([x, y]) => coord(x) + ' ' + coord(y);
-    function line(level, start = 0, end = 1) {
+    // (a curve through these points stays inside their bounds)
+    function line(level, start = 0, end = 1, b = all) {
       const pts = Array.from({ length: 27 }, (_, i) => shore(start + (end - start) * i / 26, level));
+      pts.forEach((p) => grow(b, p, 3));
       let d = 'M' + pair(pts[0]);
       for (let i = 1; i < pts.length - 1; i++) {
         const [x, y] = pts[i], next = pts[i + 1];
@@ -76,12 +124,14 @@
       }
       return d + 'L' + pair(pts[pts.length - 1]);
     }
+    const fills = [], rules = [], marks = [];
     function rule(level, start, end, ink, opacity, weight) {
-      svg(parent, 'path', { d: line(level, start, end), fill: 'none', stroke: ink,
-        opacity, 'stroke-width': weight, 'stroke-linecap': 'round', pathLength: 1, class: 'town-contour' });
+      rules.push({ d: line(level, start, end, lines), fill: 'none', stroke: ink,
+        opacity, 'stroke-width': weight, 'stroke-linecap': 'round' });
     }
+    grow(all, [0, 0], 0);
     [1, .79, .57].forEach((level, i) => {
-      path(parent, line(level) + ' L0 0Z', inks[i], [.38, .46, .47][i]);
+      fills.push({ d: line(level) + ' L0 0Z', fill: inks[i], opacity: [.38, .46, .47][i] });
       rule(level, .03, .96, inks[i], .50, .8);
     });
     // Short contours and a broken line of sunlit ink, like the marks on the
@@ -92,20 +142,47 @@
     rule(.61, .06, .41, 'var(--paint-highlight)', .64, .9);
     for (let i = 0; i < 65; i++) {
       const [x, y] = shore(between(.05, .95), between(.27, .97));
-      svg(parent, 'path', { d: `M${coord(x)} ${coord(y)}q1.4 -.6 ${coord(between(1.6, 5))} -1.4`,
+      grow(all, [x, y], 7);
+      marks.push({ d: `M${coord(x)} ${coord(y)}q1.4 -.6 ${coord(between(1.6, 5))} -1.4`,
         stroke: i % 3 ? inks[2] : 'var(--paint-highlight)', opacity: between(.22, .53), fill: 'none',
         'stroke-width': between(.65, 1.45), 'stroke-linecap': 'round' });
     }
+    for (const b of [all, lines]) b.splice(0, 4, Math.max(0, b[0]), Math.max(0, b[1]), Math.min(1000, b[2]), Math.min(700, b[3]));
+    // The corner's box, with room for the slide it comes in on: (-13, -8)
+    // in its own drawing's units.
+    const [sx, sy] = at(-13, -8), [ox, oy] = at(0, 0), dx = sx - ox, dy = sy - oy;
+    const reach = [all[0] - Math.max(0, dx), all[1] - Math.max(0, dy), all[2] - Math.min(0, dx), all[3] - Math.min(0, dy)];
+    const box = pane(field, 'town-print', reach);
+    const bw = reach[2] - reach[0], bh = reach[3] - reach[1];
+    box.style.setProperty('--print', `town-print-${n}`);
+    if (delay) box.style.setProperty('--print-delay', delay);
+    keyframes.push(`@keyframes town-print-${n}{from{opacity:0;transform:translate(${pct(dx, bw)},${pct(dy, bh)})}to{opacity:1;transform:none}}`);
+    const own = fieldIn(box, reach);
+    const draw = (g, list) => list.forEach((a) => svg(g, 'path', a));
+    draw(layer(own, place), fills);
+    // The wipe runs the way the lines were drawn: from the edge of the
+    // paper the corner sits on, outwards.
+    const wipe = pane(own, 'town-trace', lines);
+    const toRight = at(1, 0)[0] > at(0, 0)[0];
+    const lw = lines[2] - lines[0];
+    wipe.style.setProperty('--trace', `town-trace-${n}`);
+    keyframes.push(`@keyframes town-trace-${n}{from{transform:translateX(${toRight ? '-100%' : '100%'})}to{transform:none}}`);
+    const held = fieldIn(wipe, lines, 'town-field-in town-trace-in');
+    held.style.setProperty('--trace', `town-trace-in-${n}`);
+    keyframes.push(`@keyframes town-trace-in-${n}{from{transform:translateX(${toRight ? '' : '-'}${pct(lw, 1000)})}to{transform:none}}`);
+    draw(layer(held, place), rules);
+    draw(layer(own, place), marks);
   }
-  const flip = Math.random() < .5;
-  const print = svg(field, 'g', { transform: flip ? 'translate(1000 0) scale(-1 1)' : 'translate(0 0)' });
-  const ridge = svg(print, 'g', { transform: 'translate(1000 0) scale(-1 1)' });
-  const ridgeLayers = svg(ridge, 'g', { class: 'town-relief' });
-  relief(ridgeLayers, between(470, 700), between(210, 318), ['var(--paint-distance)', 'var(--paint-ridge)', 'var(--paint-water)']);
-  const meadow = svg(print, 'g', { transform: 'translate(0 700) scale(1 -1)' });
-  const meadowLayers = svg(meadow, 'g', { class: 'town-relief' });
-  meadowLayers.style.setProperty('--print-delay', '120ms');
-  relief(meadowLayers, between(540, 750), between(215, 345), ['var(--paint-meadow)', 'var(--paint-wood)', 'var(--paint-moss)']);
+  // (the field arrives in the page as an empty svg; the print is a box of boxes)
+  const field = document.createElement('div');
+  field.className = 'town-paint-field';
+  field.setAttribute('aria-hidden', 'true');
+  paper.querySelector('.town-paint-field')?.replaceWith(field);
+  relief(0, 'ridge', between(470, 700), between(210, 318), ['var(--paint-distance)', 'var(--paint-ridge)', 'var(--paint-water)']);
+  relief(1, 'meadow', between(540, 750), between(215, 345), ['var(--paint-meadow)', 'var(--paint-wood)', 'var(--paint-moss)'], '120ms');
+  const motion = document.createElement('style');
+  motion.textContent = keyframes.join('\n');
+  loader.append(motion);
 
   // Cut a small landscape into the A. Its hills and firs are deliberately
   // broad enough to read at the mark's final size. Leave the dot solid.
