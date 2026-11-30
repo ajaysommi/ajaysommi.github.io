@@ -166,7 +166,7 @@ window.PORTFOLIO = (function () {
       },
       {
         id: 'macbook', name: 'MacBook', title: 'Bringing a MacBook back from the dead',
-        lede: "It started with a dead memory slot on my 2011 MacBook Pro's board. Rather than settle for a repair, I put a 2012 logic board in the 2011 body, something it was never built to take, shaved down a connector to make it fit and tracked down why it wouldn't boot. It came back as a 2012, faster graphics and memory included, now running a macOS Apple never released for it.",
+        lede: "It started with a dead memory slot on my 2011 MacBook Pro's board. I repaired it by fitting a 2012 logic board into the 2011 body, something it was never built to take, shaved down a connector to make it fit and tracked down why it wouldn't boot. It came back as a 2012, faster graphics and memory included, now running a macOS Apple never released for it.",
         cover: O + 'mac-paste-480.webp',
         steps: [
           [O + 'mac-open-480.webp', 'Gutted.', 'Everything out. The hard drive became an SSD and the battery was replaced.'],
