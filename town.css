@@ -892,13 +892,19 @@
 .tw-tuft { fill: none; stroke-width: .8; stroke-linecap: round; opacity: .8; stroke: color-mix(in srgb, #e9eff3 calc(var(--snow) * 100%), color-mix(in srgb, var(--fall-tuft) calc(var(--fall) * 100%), var(--tw-tuft))); }
 .tw-flowers { opacity: calc(1 - var(--snow)); }
 .tw-snowcap { fill: #fbfdff; transform: scaleY(var(--snow)); transform-box: fill-box; transform-origin: 50% 100%; pointer-events: none; }
+/* Grow the snow along the curved roof without flattening the curve. */
+.tw-roof-snow {
+  fill: none; stroke: #fbfdff; stroke-width: calc(7px * var(--snow));
+  translate: 0 calc(-3.5px * var(--snow)); pointer-events: none;
+}
+:is([data-theme="midnight"], [data-theme="terminal"]) .tw-roof-snow { stroke: #d8e0ec; }
 .tw-snowground { fill: #f3f7fa; opacity: calc(var(--snow) * .93); pointer-events: none; }
 .tw-snowslope { fill: #fbfdff; opacity: var(--snow); pointer-events: none; }
 .tw-snowimg { opacity: var(--snow); pointer-events: none; }
 .tw-textsnow { opacity: var(--snow); fill: #fbfdff !important; pointer-events: none; }
 [data-theme="midnight"] .tw :is(.tw-snowcap, .tw-snowground, .tw-snowslope, .tw-textsnow), [data-theme="terminal"] .tw :is(.tw-snowcap, .tw-snowground, .tw-snowslope, .tw-textsnow) { fill: #d8e0ec !important; }
 /* nothing of the snow is drawn at all until it starts settling */
-.tw:not(.snowy) :is(.tw-snowimg, .tw-textsnow, .tw-snowcap, .tw-snowslope, .tw-snowground) { display: none; }
+.tw:not(.snowy) :is(.tw-snowimg, .tw-textsnow, .tw-snowcap, .tw-roof-snow, .tw-snowslope, .tw-snowground) { display: none; }
 
 /* The hills: rocky faces and strata on the far range, darker woods on the near ridge. */
 .tw-mtn2-sh { fill: rgba(30, 42, 72, .17); }

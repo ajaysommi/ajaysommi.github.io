@@ -38,6 +38,7 @@ const EAST = 320;
 const SH = 280;
 const WORLD = 5180 + SH - EAST;
 const HOME = 2850 - EAST;   // the visitor center, where the street starts
+const TOYOTA_ROOF = 'M560 218 Q732 198.6 904 218';
 const OFF = { edu: -EAST, fics: -EAST, shiva: 230, rjax: 330, toyota: 700, hunter: 700, adt: 700, vc: -EAST, tm: -EAST };
 // The home (the house, the garage and the bench) sits east of Malachowsky Hall,
 // drawn in its own coordinates and slid along by HOMESH.
@@ -1304,8 +1305,9 @@ const svg = `<div class="tw-scene" role="group" aria-label="Sommiville, an illus
       <rect x="458" y="324" width="108" height="10" rx="3" class="tw-roofcap"/>
       ${showroom(462, 342, 100, 140, [{ f: 'prius', cx: 512, w: 58 }], 'r')}
 
-      <path d="M560 218 Q732 198.6 904 218 V482 H560 Z" class="tw-facade tw-fo"/>
-      <path d="M560 218 Q732 198.6 904 218 V482 H560 Z" fill="url(#twBulge)" class="tw-nohit"/>
+      <path d="${TOYOTA_ROOF} V482 H560 Z" class="tw-facade tw-fo"/>
+      <path d="${TOYOTA_ROOF} V482 H560 Z" fill="url(#twBulge)" class="tw-nohit"/>
+      <g class="tw-snowy tw-nohit" aria-hidden="true"><path d="${TOYOTA_ROOF}" class="tw-roof-snow"/></g>
       <path d="M561.3 252.88 Q732 237.12 902.7 252.88 M561.3 288.9 Q732 275.7 902.7 288.9 M561.3 324.92 Q732 314.48 902.7 324.92 M561.3 362.2 Q605 358.7 651.8 357.1 M561.3 400.2 Q604 397.4 651.8 396.4 M561.3 438.1 Q603 436 651.8 435.6 M561.3 475.8 Q603 474.6 651.8 474.2 M646 212.1 V481 M732 209.6 V350 M818 212.1 V350" class="tw-grid"/>
       <image href="assets/logos/opt/toyota-mark.webp" x="584" y="230" width="112" height="80" preserveAspectRatio="xMidYMid meet" class="tw-tlogo tw-tmark"/><image href="assets/images/town/snow-tmark2.webp" x="584" y="226.92" width="112" height="83.08" preserveAspectRatio="xMidYMid meet" class="tw-snowimg"/>
       <text x="886" y="332.9" class="tw-sommi tw-textsnow" text-anchor="end">SOMMIVILLE</text><text x="886" y="334" class="tw-sommi" text-anchor="end">SOMMIVILLE</text>
@@ -1645,7 +1647,7 @@ const svg = `<div class="tw-scene" role="group" aria-label="Sommiville, an illus
     </g>
 
     <!-- Snow, when it snows: it settles on the roofs and the ground (town.css). -->
-    <g class="tw-snowy" aria-hidden="true">${[[443.8, 200, 152.6], [1158, 324, 108], [1604, 284, 234]].map(([x, y, w]) => `<rect x="${x - 1}" y="${y - 7}" width="${w + 2}" height="8.5" rx="4" class="tw-snowcap"/>`).join('')}<path d="M1255 212 Q1432 186 1609 212 L1609 205 Q1432 179 1255 205 Z" class="tw-snowcap"/></g>
+    <g class="tw-snowy" aria-hidden="true">${[[443.8, 200, 152.6], [1158, 324, 108], [1604, 284, 234]].map(([x, y, w]) => `<rect x="${x - 1}" y="${y - 7}" width="${w + 2}" height="8.5" rx="4" class="tw-snowcap"/>`).join('')}</g>
 
     ${police(1236, 'tw-police-a')}${police(4012, 'tw-police-b')}
 
