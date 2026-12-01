@@ -625,7 +625,7 @@ window.IPHONE = { start(room, exit) {
     /* Our own pages load directly; everything typed goes through OLDWEB,
        which finds the site as it was in 2007 (or today's, failing that)
        and dresses searches as that year's Google. */
-    const local = (u) => /^[\w-]+\.html([?#]|$)/.test(u) || /\.pdf(#|$)/i.test(u);
+    const local = window.OLDWEB.isLocal;
     const pretty = (u) => !u ? '' : local(u) ? 'ajaysommi.github.io/' + u.replace(/^index\.html/, '') : window.OLDWEB.shown(u);
     const resolve = (v) => { v = v.trim(); return v || null; };
     /* The address bar fills with blue as the page comes in, the way 2007's
@@ -660,7 +660,7 @@ window.IPHONE = { start(room, exit) {
     const load = async (u) => {
       const my = ++token;
       note.hidden = true;
-      if (!u || local(u)) { fr.removeAttribute('srcdoc'); fr.removeAttribute('sandbox'); fr.dataset.kind = ''; if (u) progress(true); else progress(false); fr.onload = u ? () => { if (my === token) progress(false); follow(); } : null; fr.src = u || 'about:blank'; return; }
+      if (!u || local(u)) { window.OLDWEB.cancel(fr); fr.removeAttribute('srcdoc'); fr.removeAttribute('sandbox'); fr.dataset.kind = ''; if (u) progress(true); else progress(false); fr.onload = u ? () => { if (my === token) progress(false); follow(); } : null; fr.src = u || 'about:blank'; return; }
       await window.OLDWEB.open(fr, u, 2007, { onField, onNav: (x) => { if (my === token) go(x); }, onState: (st) => { if (my === token) progress(st === 'loading'); } });
     };
     /* Links followed inside one of our own pages never pass through here,

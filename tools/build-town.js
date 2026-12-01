@@ -1679,7 +1679,23 @@ const html = `<!-- town:start -->
       <h2 class="tw-sr">Around the block: every place I’ve worked</h2>
       <div class="tw" id="town" tabindex="-1">
         <div class="tw-stage">
-          ${svg}
+          <noscript id="tw-landscape">${svg}</noscript>
+          <script>
+            // The phone portfolio has its own artwork. Keep the street inert
+            // until the desktop layout is used, including after a rotation.
+            (() => {
+              const source = document.getElementById('tw-landscape');
+              const wide = matchMedia('(min-width: 720px)');
+              const mount = () => {
+                if (!wide.matches) return;
+                source.insertAdjacentHTML('beforebegin', source.textContent);
+                source.remove();
+                wide.removeEventListener('change', mount);
+              };
+              if (wide.matches) mount();
+              else wide.addEventListener('change', mount);
+            })();
+          </script>
           <canvas class="tw-wx" aria-hidden="true"></canvas>
           <div class="tw-label" aria-hidden="true"></div>
           <button type="button" class="tw-pan tw-pan-l" aria-label="Look left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>

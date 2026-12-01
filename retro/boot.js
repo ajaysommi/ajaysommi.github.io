@@ -13,6 +13,7 @@
   const { esc, store } = window.RETRO;
   const I = window.ICONS;
   const SFX = window.SFX;
+  const shapes = window.SHAPES; // Decorative artwork can fail independently of the emulator.
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const READY = window.READY || Promise.resolve();
 
@@ -169,7 +170,7 @@
   /* Behind both pickers: small filled shapes from every era, with
      hourglasses and clocks among them, shaded in softly. */
   const LIGHT = root.dataset.theme === 'daylight';
-  const TIMEART = (mobile) => window.SHAPES.layer('time', { ...(mobile ? { count: 36, opacity: LIGHT ? 0.05 : 0.034, size: [22, 42], seed: 11 } : { count: 60, opacity: LIGHT ? 0.045 : 0.032, size: [26, 56], seed: 5 }), color: LIGHT ? '#1c1a17' : '#fff' });
+  const TIMEART = (mobile) => shapes?.layer('time', { ...(mobile ? { count: 36, opacity: LIGHT ? 0.05 : 0.034, size: [22, 42], seed: 11 } : { count: 60, opacity: LIGHT ? 0.045 : 0.032, size: [26, 56], seed: 5 }), color: LIGHT ? '#1c1a17' : '#fff' }) || '';
 
   /* The morph between a tile's drawing and the real machine. The drawing
      and the photograph fly the same path together: the drawing grows into
@@ -483,7 +484,7 @@
       host.dataset.era = y;
       document.documentElement.dataset.era = y;
       if (window.__lights) window.__lights();
-      backdrop.innerHTML = window.SHAPES.layer(y, { count: 46, color: LOOK[y][0], opacity: LOOK[y][1], size: [26, 60], seed: +y });
+      backdrop.innerHTML = shapes?.layer(y, { count: 46, color: LOOK[y][0], opacity: LOOK[y][1], size: [26, 60], seed: +y }) || '';
       /* At night (the site's dark theme) the screen is the only light in
          the room: a pool of it on the wall behind and the desk below,
          under the machine. */
@@ -789,7 +790,7 @@
     const GLOW = { 1983: '#7dff8a', 1991: '#fff6dc', 1998: '#bff4ff', 2007: '#e6f0ff' };
     const settle = (y) => {
       const r = deviceBox(y);
-      window.SHAPES.arrive(backdrop.querySelector('.bg-shapes'), center(r).x, center(r).y);
+      shapes?.arrive(backdrop.querySelector('.bg-shapes'), center(r).x, center(r).y);
     };
 
     /* From one machine straight to another (Time Machine, Restart in
@@ -970,8 +971,8 @@
       if (want >= 0) launch(want);
       else pick.hidden = false;
       /* On the desk the shapes are things the cursor can plough through. */
-      const phys = window.SHAPES.physics(pick.querySelector('.bg-shapes'), { active: () => !pick.hidden && !document.documentElement.classList.contains('in-os') });
-      if (!phys) window.SHAPES.follow(pick.querySelector('.bg-shapes'));
+      const phys = shapes?.physics(pick.querySelector('.bg-shapes'), { active: () => !pick.hidden && !document.documentElement.classList.contains('in-os') });
+      if (!phys) shapes?.follow(pick.querySelector('.bg-shapes'));
       else setTimeout(() => phys.measure(), 6000);
       /* While the picker sits there, each system is put together out of
          sight and each machine's photograph decoded, one per idle moment,
@@ -1140,7 +1141,7 @@
       art.style.visibility = '';
       if (layer) layer.style.visibility = '';
       const c = { x: to.left + to.width / 2, y: to.top + to.height / 2 };
-      window.SHAPES.arrive(layer, c.x, c.y);
+      shapes?.arrive(layer, c.x, c.y);
       if (land) handOff(land).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).finished.then(() => land.remove());
     };
 
@@ -1167,7 +1168,7 @@
           rooms[id] = r;
           p.mod().start(r, () => showPicker());
           new MutationObserver(() => { if (cur === id) tint(id); }).observe(r, { attributes: true, attributeFilter: ['data-bg'] });
-          r.insertAdjacentHTML('afterbegin', window.SHAPES.layer(id, { count: 30, color: LOOK[id][0], opacity: LOOK[id][1], size: [24, 50], seed: id.length * 7, filled: true }));
+          if (shapes) r.insertAdjacentHTML('afterbegin', shapes.layer(id, { count: 30, color: LOOK[id][0], opacity: LOOK[id][1], size: [24, 50], seed: id.length * 7, filled: true }));
         } else rooms[id].hidden = false;
         document.documentElement.dataset.phone = id;
         tint(id);
@@ -1184,7 +1185,7 @@
       } else await fade(async () => open());
       if (rooms[id].land) rooms[id].land();
       /* Around the iPhone, the shapes that show past its edges are the phone's own: the handset, the browser, the iPod. */
-      if (id === 'iphone') requestAnimationFrame(() => window.SHAPES.showFirst(rooms[id].querySelector('.bg-shapes'), [rooms[id].querySelector('.ip'), back, std, snd], ['handset', 'bubble', 'compass', 'note', 'envelope', 'ipod', 'wifi', 'keypad']));
+      if (id === 'iphone') requestAnimationFrame(() => shapes?.showFirst(rooms[id].querySelector('.bg-shapes'), [rooms[id].querySelector('.ip'), back, std, snd], ['handset', 'bubble', 'compass', 'note', 'envelope', 'ipod', 'wifi', 'keypad']));
     }
 
     async function pickerNow() {

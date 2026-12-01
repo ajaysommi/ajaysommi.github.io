@@ -14,6 +14,19 @@ window.OLDWEB = (function () {
   const READER = 'https://r.jina.ai/';
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  const localPages = new Set(['index.html', 'classic.html', 'resume.html', 'eras.html', '404.html',
+    'Ajay_Sommi_Resume.pdf', 'ajay-resume.pdf'].map(name => new URL(name, location.href).href));
+  const isLocal = value => {
+    try {
+      const url = new URL(value, location.href);
+      url.search = url.hash = '';
+      return localPages.has(url.href);
+    } catch { return false; }
+  };
+  // Each emulated browser owns its pending requests, including across Back.
+  const pending = new WeakMap();
+  const cancel = frame => { pending.get(frame)?.abort(); pending.delete(frame); };
+
   const isUrl = (v) => /^https?:\/\//i.test(v) || /^[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/.test(v.trim());
   const full = (v) => (/^https?:\/\//i.test(v) ? v : 'http://' + v.trim());
   const isGoogle = (v) => /^(https?:\/\/)?(www\.)?google\.com\/?$/i.test(v.trim()) || /^google$/i.test(v.trim());
@@ -26,9 +39,9 @@ window.OLDWEB = (function () {
 
   /* The archive's copy nearest the year, if there is one within a few
      years of it. */
-  const snapshot = async (url, year) => {
+  const snapshot = async (url, year, signal) => {
     try {
-      const r = await fetch(`https://archive.org/wayback/available?url=${encodeURIComponent(url.replace(/^https?:\/\//, ''))}&timestamp=${year}0615`);
+      const r = await fetch(`https://archive.org/wayback/available?url=${encodeURIComponent(url.replace(/^https?:\/\//, ''))}&timestamp=${year}0615`, { signal });
       const d = await r.json();
       const c = d.archived_snapshots && d.archived_snapshots.closest;
       if (!c || !c.available || String(c.status) !== '200') return null;
@@ -38,15 +51,20 @@ window.OLDWEB = (function () {
   };
 
   /* Search results: title, address and a line of text each. */
-  const results = async (q) => {
-    const r = await fetch(READER + 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q), { headers: { 'X-Return-Format': 'html' } });
+  const results = async (q, signal) => {
+    const r = await fetch(READER + 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q), { signal, headers: { 'X-Return-Format': 'html' } });
     if (!r.ok) throw new Error(r.status);
     const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
     return [...doc.querySelectorAll('.result')].map((el) => {
       const a = el.querySelector('a.result__a');
       if (!a) return null;
       let u = a.getAttribute('href') || '';
-      try { const x = new URL(u, 'https://duckduckgo.com'); if (x.searchParams.get('uddg')) u = x.searchParams.get('uddg'); } catch (e) { return null; }
+      try {
+        const x = new URL(u, 'https://duckduckgo.com');
+        const target = new URL(x.searchParams.get('uddg') || x.href);
+        if (!/^https?:$/.test(target.protocol)) return null;
+        u = target.href;
+      } catch { return null; }
       if (/duckduckgo\.com\/y\.js/.test(u)) return null;
       const sn = el.querySelector('.result__snippet');
       return { t: a.textContent.trim(), u, s: sn ? sn.textContent.trim() : '' };
@@ -93,15 +111,20 @@ window.OLDWEB = (function () {
      the frame with no scripts, and their links and form come back here;
      archived and present-day sites load as themselves. */
   const open = async (frame, input, year, { onNav, onState, onField } = {}) => {
+    cancel(frame);
+    const controller = new AbortController();
+    pending.set(frame, controller);
+    const { signal } = controller;
     const v = String(input || '').trim();
     const state = (s) => onState && onState(s);
     /* Done means the page has really arrived, not that it was asked for. */
     let fin = false;
-    const finish = () => { if (!fin) { fin = true; state('done'); } };
-    const nav = (u) => onNav && onNav(u);
+    const finish = () => { if (!fin && !signal.aborted) { fin = true; state('done'); } };
+    const nav = (u) => !signal.aborted && onNav && onNav(u);
     /* Pages drawn or kept here: their links and forms come back through
        the browser, and their fields take the device's own keyboard. */
     const hook = () => {
+        if (signal.aborted) return;
         let d;
         try { d = frame.contentDocument; } catch (e) { return; }
         if (!d) return;
@@ -122,10 +145,11 @@ window.OLDWEB = (function () {
         finish();
     };
     const draw = (html) => {
+      if (signal.aborted) return;
       frame.dataset.kind = 'doc';
       frame.setAttribute('sandbox', 'allow-same-origin');
       frame.removeAttribute('src');
-      frame.srcdoc = html;
+      frame.srcdoc = `<meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'">${html}`;
       frame.onload = hook;
     };
     /* A copy kept with the site: shown at once, as itself. */
@@ -137,9 +161,10 @@ window.OLDWEB = (function () {
       frame.src = path;
     };
     const site = (src) => {
+      if (signal.aborted) return;
       frame.removeAttribute('srcdoc');
       frame.dataset.kind = src === 'about:blank' ? '' : 'site';
-      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+      frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups');
       frame.onload = src === 'about:blank' ? null : finish;
       frame.src = src;
     };
@@ -154,7 +179,8 @@ window.OLDWEB = (function () {
       const hit = keeps(v, year);
       if (hit.length) {
         draw(resultsPage(v, hit, year).replace(/<div class="st">Results <b>1<\/b> - <b>\d+<\/b>/, '<div class="st">Results <b>1</b> - <b>10</b>') + '<div class="more"></div>');
-        results(v).then((list) => {
+        results(v, signal).then((list) => {
+          if (signal.aborted) return;
           let d; try { d = frame.contentDocument; } catch (e) { return; }
           const m = d && d.querySelector('.more');
           if (!m) return;
@@ -163,22 +189,23 @@ window.OLDWEB = (function () {
         }).catch(() => {});
         return;
       }
-      try { draw(resultsPage(v, await results(v), year)); }
+      try { draw(resultsPage(v, await results(v, signal), year)); }
       catch (e) { site('https://www.google.com/search?igu=1&q=' + encodeURIComponent(v)); }
       return;
     }
     const u = full(v);
-    const old = await snapshot(u, year);
+    const old = await snapshot(u, year, signal);
+    if (signal.aborted) return;
     if (old) { site(old); return; }
     /* Nothing from back then: today's page, read through the reader so
        sites that refuse framing still show; failing that, framed as is. */
     try {
-      const r = await fetch(READER + u, { headers: { 'X-Return-Format': 'html' } });
+      const r = await fetch(READER + u, { signal, headers: { 'X-Return-Format': 'html' } });
       if (!r.ok) throw new Error(r.status);
       const html = (await r.text()).replace(/<script\b[\s\S]*?<\/script>/gi, '');
       draw(`<base href="${esc(u)}">` + html);
     } catch (e) { site(u); }
   };
 
-  return { open, shown, isUrl, isGoogle };
+  return { open, cancel, isLocal, shown, isUrl, isGoogle };
 })();

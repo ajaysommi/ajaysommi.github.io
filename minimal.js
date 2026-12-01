@@ -24,6 +24,8 @@
 (function minimalField() {
   const ground = document.querySelector('.bg');
   if (!ground) return;
+  // The wide town layout hides the classic page’s entire background.
+  const townLayout = document.getElementById('town') && matchMedia('(min-width: 720px)');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
 
@@ -69,6 +71,7 @@
      on every frame for a second or more, each one restyling the ground. */
   const frame = () => {
     raf = 0;
+    if (townLayout?.matches) return;
     x += (tx - x) * 0.05;
     y += (ty - y) * 0.05;
     if (Math.abs(tx - x) < 0.005) x = tx;
@@ -81,7 +84,7 @@
   const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
 
   addEventListener('pointermove', (e) => {
-    if (reduce.matches || !fine.matches || e.pointerType !== 'mouse') return;
+    if (townLayout?.matches || reduce.matches || !fine.matches || e.pointerType !== 'mouse') return;
     tx = (e.clientX / innerWidth) * 2 - 1;
     ty = (e.clientY / innerHeight) * 2 - 1;
     wake();
@@ -89,7 +92,7 @@
 
   // Leaving the window lets the field settle back to centre.
   document.addEventListener('pointerout', (e) => {
-    if (!e.relatedTarget) { tx = 0; ty = 0; wake(); }
+    if (!e.relatedTarget && !townLayout?.matches) { tx = 0; ty = 0; wake(); }
   });
 
   /* ---- scroll: fade and scene ------------------------------------------ */
@@ -118,6 +121,7 @@
      pass per frame (reads first for all of them), so none of them makes
      another lay the page out again mid frame. */
   const job = () => {
+    if (townLayout?.matches) return;
     const y = scrollY, vh = innerHeight;
     // Faded fully once the first screen has gone by.
     const fade = Math.min(1, Math.max(0, y / (vh * 0.85))).toFixed(3);

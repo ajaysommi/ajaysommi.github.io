@@ -107,14 +107,14 @@
   const show = (key) => {
     if (key === 'top') { window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); return; }
     if (key === 'contact') { const c = $('#m-contact', mx); window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - 20, behavior: reduced ? 'auto' : 'smooth' }); return; }
-    if (!(key in TAB)) return;
+    if (!Object.hasOwn(TAB, key)) return;
     window.scrollTo({ top: pager.getBoundingClientRect().top + scrollY - 8, behavior: reduced ? 'auto' : 'smooth' });
     pager.scrollTo({ left: TAB[key] * W(), behavior: reduced ? 'auto' : 'smooth' });
     placeInk(TAB[key]); select(TAB[key]);
   };
   // A section link from the résumé can also arrive in the phone layout.
   const section = location.hash.slice(1);
-  if (phone.matches && (section in TAB || section === 'contact')) {
+  if (phone.matches && (Object.hasOwn(TAB, section) || section === 'contact')) {
     const arrive = () => { if (phone.matches) show(section); };
     if (document.readyState === 'complete') arrive();
     else window.addEventListener('load', arrive, { once: true });
@@ -123,7 +123,7 @@
   // phone those are put away, so they come here instead.
   const into = Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView = function (o) {
-    if (phone.matches && this.id && (this.id in TAB || this.id === 'contact' || this.id === 'top') && !mx.contains(this)) { show(this.id); return; }
+    if (phone.matches && this.id && (Object.hasOwn(TAB, this.id) || this.id === 'contact' || this.id === 'top') && !mx.contains(this)) { show(this.id); return; }
     return into.call(this, o);
   };
   $$('[data-mx-go]', mx).forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); show(a.dataset.mxGo); }));

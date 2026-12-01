@@ -331,21 +331,17 @@ const prefersReduced = () => reduceMotionQuery.matches;
   let px = -1e4, py = -1e4, pointerKind = 'mouse';
 
   function pointerUpdate() {
-    if (!barRect || pointerKind !== 'mouse' || reduced()) {
-      S.tNear = 0; S.tDx = 0;
-      wake();
-      return;
+    let near = 0, dx = 0;
+    if (barRect && pointerKind === 'mouse' && !reduced()) {
+      const r = barRect;
+      const ox = Math.max(r.left - px, 0, px - r.right);
+      const oy = Math.max(r.top - py, 0, py - r.bottom);
+      near = clamp01(1 - Math.hypot(ox, oy) / 90);
+      if (near && r.width) dx = clamp((px - r.left - r.width / 2) / (r.width / 2), -1, 1) * 1.6 * near;
     }
-    const r = barRect;
-    const ox = Math.max(r.left - px, 0, px - r.right);
-    const oy = Math.max(r.top - py, 0, py - r.bottom);
-    const near = clamp01(1 - Math.hypot(ox, oy) / 90);
+    if (S.tNear === near && S.tDx === dx) return;
     S.tNear = near;
-    if (near > 0) {
-      S.tDx = clamp((px - (r.left + r.width / 2)) / (r.width / 2), -1, 1) * 1.6 * near;
-    } else {
-      S.tDx = 0;
-    }
+    S.tDx = dx;
     wake();
   }
 

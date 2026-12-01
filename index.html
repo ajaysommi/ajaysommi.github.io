@@ -721,7 +721,7 @@
       <h2 class="tw-sr">Around the block: every place I’ve worked</h2>
       <div class="tw" id="town" tabindex="-1">
         <div class="tw-stage">
-          <div class="tw-scene" role="group" aria-label="Sommiville, an illustrated street of places I’ve worked">
+          <noscript id="tw-landscape"><div class="tw-scene" role="group" aria-label="Sommiville, an illustrated street of places I’ve worked">
   <div class="tw-plane tw-sky-plane"><div class="tw-slice"><svg class="tw-art-sky" viewBox="0 0 1200 600" aria-hidden="true">
   <defs>
     <linearGradient id="twMbEnamel" x2="0" y2="1"><stop stop-color="var(--tw-mb-light)"/><stop offset=".62" stop-color="var(--tw-mb-mid)"/><stop offset="1" stop-color="var(--tw-mb-dark)"/></linearGradient>
@@ -2013,7 +2013,23 @@
     <!-- A pin on every stop. -->
     <g class="tw-pins"><g class="tw-pin" data-id="rjax" style="--tint:#1fd12a"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="shiva" transform="translate(520 196)" style="--tint:#2f7fb5"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="rfa" style="--tint:#f2b705"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="fics" transform="translate(3105 398)" style="--tint:#fa4616"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="toyota" transform="translate(1340 230)" style="--tint:#eb0a1e"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="jm" transform="translate(524 420)" style="--tint:#00857c"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="hunter" transform="translate(1720 360)" style="--tint:#d0202e"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="adt" transform="translate(1310 424)" style="--tint:#1f6fd1"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="edu" transform="translate(3740 470)" style="--tint:#0021a5"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="vc" transform="translate(2640 290)" style="--tint:#19633a"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="recs" transform="translate(4451 548)" style="--tint:#a68154"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-civic" transform="translate(4315 458)" style="--tint:#2b4bb3"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-macbook" transform="translate(4477 449)" style="--tint:#8a8f99"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-lcd" transform="translate(4510 446)" style="--tint:#0ea5e9"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-drive" transform="translate(4541 453)" style="--tint:#64748b"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-iron" transform="translate(4576 453)" style="--tint:#f59e0b"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-lid" transform="translate(4620 450)" style="--tint:#14b8a6"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-oldlap" transform="translate(4656 449)" style="--tint:#475569"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-dehum" transform="translate(4691 438)" style="--tint:#38bdf8"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-avl" transform="translate(4026 398)" style="--tint:#65a30d"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-gatorgoods" transform="translate(4068 504)" style="--tint:#fa4616"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-sommiscript" transform="translate(4130 522)" style="--tint:#f59e0b"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-betai" transform="translate(4094 392)" style="--tint:#16a34a"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-wadfs" transform="translate(4239 430)" style="--tint:#7c3aed"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-crash" transform="translate(4790 448)" style="--tint:#dc2626"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g></g>
   </svg></div></div>
-</div>
+</div></noscript>
+          <script>
+            // The phone portfolio has its own artwork. Keep the street inert
+            // until the desktop layout is used, including after a rotation.
+            (() => {
+              const source = document.getElementById('tw-landscape');
+              const wide = matchMedia('(min-width: 720px)');
+              const mount = () => {
+                if (!wide.matches) return;
+                source.insertAdjacentHTML('beforebegin', source.textContent);
+                source.remove();
+                wide.removeEventListener('change', mount);
+              };
+              if (wide.matches) mount();
+              else wide.addEventListener('change', mount);
+            })();
+          </script>
           <canvas class="tw-wx" aria-hidden="true"></canvas>
           <div class="tw-label" aria-hidden="true"></div>
           <button type="button" class="tw-pan tw-pan-l" aria-label="Look left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -2757,14 +2773,14 @@
   <!-- Toasts -->
   <div class="toast-host" id="toastHost" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="script.js?v=29"></script>
+  <script type="module" src="script.js?v=30"></script>
   <script src="haptics.js" defer></script>
   <script src="hop.js?v=15" defer></script>
   <script src="brand.js" defer></script>
-  <script src="liquid.js" defer></script>
-  <script src="minimal.js" defer></script>
-  <script src="mobile.js?v=13" defer></script>
-  <script src="town.js?v=118" defer></script>
+  <script src="liquid.js?v=2" defer></script>
+  <script src="minimal.js?v=2" defer></script>
+  <script src="mobile.js?v=14" defer></script>
+  <script src="town.js?v=119" defer></script>
   <script src="scroll-cue.js?v=3" defer></script>
 </body>
 </html>

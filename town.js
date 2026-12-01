@@ -666,7 +666,8 @@ onmessage = async ({ data: j }) => {
   // opening glides straight down through all of it)
   const restage = (column) => {
     stageT = 0;
-    if (scene.classList.contains('tw-moving') || !stage.clientWidth) { queueRestage(); return; }
+    if (!stage.clientWidth) return; // Resizing back to the street queues a fresh pass.
+    if (scene.classList.contains('tw-moving')) { queueRestage(); return; }
     const w = innerWidth, h = innerHeight, mx = w * .25, my = h * .25;
     const away = new Set();
     for (const a of scene.getAnimations({ subtree: true })) {
@@ -1003,6 +1004,18 @@ onmessage = async ({ data: j }) => {
   const startBar = () => { if (barOn) return; barOn = true; paintBar(); };
   if (!reduced && loader && document.documentElement.classList.contains('is-loading')) {
     intro = true;
+    const introLock = new AbortController();
+    const blockScroll = (event) => { if (!event.ctrlKey && event.cancelable) event.preventDefault(); };
+    for (const type of ['wheel', 'touchmove']) {
+      window.addEventListener(type, blockScroll, { capture: true, passive: false, signal: introLock.signal });
+    }
+    const endIntro = () => {
+      introLock.abort();
+      intro = false;
+      tw.classList.remove('intro');
+      lampsOn();
+      hint();
+    };
     tw.classList.add('intro');
     const arrival = view();
     const departure = [camX, BOTTOM - vh - RISE, vw, vh];
@@ -1035,11 +1048,11 @@ onmessage = async ({ data: j }) => {
     let begun = false;
     const begin = () => {
       if (begun) return; begun = true;
-      if (!intro || cur) { intro = false; tw.classList.remove('intro'); lampsOn(); hint(); setTimeout(flyAway, 1200); return; }
+      if (!intro || cur) { endIntro(); setTimeout(flyAway, 1200); return; }
       const target = view();
       const prepared = target.every((value, i) => value === arrival[i]) && vb.every((value, i) => value === departure[i]);
       tween(target, INTRO, glideDown, undefined, { preparedPan: prepared ? panLayers : undefined });
-      setTimeout(() => { intro = false; tw.classList.remove('intro'); lampsOn(); hint(); flyAway(); setTimeout(bakeAhead, 1500); }, INTRO + 80);
+      setTimeout(() => { endIntro(); flyAway(); setTimeout(bakeAhead, 1500); }, INTRO + 80);
     };
     // the street starts down as the mark takes off; the browser's bar turns
     // sky coloured once the loading screen has cleared
@@ -1653,11 +1666,6 @@ onmessage = async ({ data: j }) => {
   });
 
 
-  const blockIntroScroll = (event) => {
-    if (intro && !event.ctrlKey) event.preventDefault();
-  };
-  window.addEventListener('wheel', blockIntroScroll, { passive: false, capture: true });
-  window.addEventListener('touchmove', blockIntroScroll, { passive: false, capture: true });
   /* A swipe keeps the direction it started in: once two fingers move the
      street sideways, moving them up and down without lifting does nothing,
      until the trackpad has been still for a moment (its coasting counts as
@@ -2184,7 +2192,7 @@ onmessage = async ({ data: j }) => {
         strikePane(winG[i], i, D.civic.wins[i], q, { dark: true, threshold: 1, debris: civG, ground: D.civic.ground });
       } else return;
     }
-    drawCivic(); save(); refresh('p-civic');
+    drawCivic(); save();
   };
 
   // The MacBook

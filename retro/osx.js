@@ -569,9 +569,9 @@ window.OSX = (function () {
            addresses visited here. */
         const hist = [];
         let pos = -1;
-        const local = (u) => u === 'index.html' || /\.pdf(#|$)/i.test(u);
+        const local = window.OLDWEB.isLocal;
         const show = (u) => {
-          if (local(u)) { fr.removeAttribute('srcdoc'); fr.removeAttribute('sandbox'); fr.onload = null; fr.src = u; addr.value = 'http://ajaysommi.github.io/' + (u === 'index.html' ? '' : u); return; }
+          if (local(u)) { window.OLDWEB.cancel(fr); fr.removeAttribute('srcdoc'); fr.removeAttribute('sandbox'); fr.onload = null; fr.src = u; addr.value = 'http://ajaysommi.github.io/' + (u === 'index.html' ? '' : u); return; }
           addr.value = 'http://' + window.OLDWEB.shown(u);
           window.OLDWEB.open(fr, u, 2007, { onNav: go });
         };

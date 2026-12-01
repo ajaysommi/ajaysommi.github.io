@@ -361,7 +361,11 @@ const onScrollFrame = (() => {
 (function loader() {
   const el = $('#pageLoader');
   const root = document.documentElement;
-  const unlock = () => root.classList.remove('is-loading');
+  const inputLock = new AbortController();
+  const unlock = () => {
+    inputLock.abort();
+    root.classList.remove('is-loading');
+  };
   if (!el) { unlock(); return; }
 
   /* The page is held still behind the loader by refusing the scrolls, not by
@@ -372,11 +376,11 @@ const onScrollFrame = (() => {
      frees it too. */
   const held = () => root.classList.contains('is-loading');
   const stop = (e) => { if (held() && e.cancelable) e.preventDefault(); };
-  addEventListener('wheel', stop, { passive: false });
-  addEventListener('touchmove', stop, { passive: false });
+  addEventListener('wheel', stop, { passive: false, signal: inputLock.signal });
+  addEventListener('touchmove', stop, { passive: false, signal: inputLock.signal });
   addEventListener('keydown', (e) => {
     if (held() && [' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault();
-  });
+  }, { signal: inputLock.signal });
 
   const reduced = prefersReduced();
   let lifted = false;
