@@ -178,15 +178,15 @@ window.PORTFOLIO = (function () {
       },
       {
         id: 'civic', name: 'My Car', title: 'Working on my own car',
-        lede: "My car, closing in on 200,000 miles, and a habit of trying the fix myself before calling in a mechanic. Every repair started the same way: a symptom, hours of research and tutorials, then doing it myself until it worked.",
+        lede: "With our Civic closing in on 200,000 miles, I wanted to understand what each symptom could tell me before buying parts. The most useful habit I brought back to debugging was asking which check would narrow things down.",
         cover: O + 'diag-goggles-480.webp',
         steps: [
-          [O + 'diag-goggles-480.webp', 'AC out, mid summer.', 'The AC quit in the middle of summer. Ninety degree heat, a low pressure refrigerant gauge and an electrical check on the compressor clutch, working through it one tutorial at a time.'],
-          [O + 'civic-plug-480.webp', 'First engine work.', 'My first time working inside an engine. This is what a spark plug looks like after almost 200,000 miles.'],
-          [O + 'civic-throttle-480.webp', 'Running rough.', 'The engine was running rough. Hours of troubleshooting, well past midnight, came down to a dirty throttle body. One careful cleaning later, it was running noticeably better.'],
-          [O + 'civic-magnet-480.webp', 'What 180,000 miles leaves behind.', 'The transmission had never had its fluid changed. Grinding, violent shaking, jerky shifts and a transmission code. When the drain plug came out, its magnet was coated in burnt black sludge: raw metal shavings from inside the transmission.'],
-          [O + 'civic-fluid-480.webp', 'Fresh fluid.', 'After weeks of research, a drain and fill with fresh fluid. It shifted buttery smooth again, and I saved about $2,000.'],
-          [O + 'civic-road-960.webp', 'Back on the road.', 'After all those repairs, the Civic is back to taking our family on adventures.']
+          [O + 'diag-goggles-480.webp', 'AC out, mid summer.', 'A warm vent told me the AC had a problem, but it hardly narrowed it down. Tutorials helped me split the question in two. A low-pressure gauge could tell me about the refrigerant side, and an electrical check could tell me about the compressor clutch.'],
+          [O + 'civic-plug-480.webp', 'First engine work.', 'This was my first time inside an engine. Seeing a spark plug after nearly 200,000 miles gave me something concrete to compare with the examples I had studied.'],
+          [O + 'civic-throttle-480.webp', 'Running rough.', 'Hours of troubleshooting led me to the throttle body. Cleaning it gave me a simple way to check my thinking. The engine ran noticeably more smoothly afterward.'],
+          [O + 'civic-magnet-480.webp', 'What 180,000 miles leaves behind.', 'The transmission code gave me a place to start. The jerky shifts, its fluid history, and the metal shavings on the drain-plug magnet gave that code context.'],
+          [O + 'civic-fluid-480.webp', 'Fresh fluid.', 'After weeks of research I chose a drain and fill. The test was how the Civic shifted afterward. The grinding and shaking gave way to smooth shifts, and I saved about $2,000.'],
+          [O + 'civic-road-960.webp', 'Back on the road.', 'The best test has been the miles since. Our family is taking the Civic on adventures again.']
         ]
       }
     ],

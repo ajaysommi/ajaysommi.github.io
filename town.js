@@ -1533,9 +1533,13 @@ onmessage = async ({ data: j }) => {
   // moment between one part and the next.
   const hideLabel = () => label.classList.remove('on');
   const showLabel = (id) => {
-    const r = D.roles[id], s = stage.getBoundingClientRect(), pin = $(`.tw-pin[data-id="${id}"]`, scene);
-    if (!pin) { hideLabel(); return; }
-    const at = pin.getBoundingClientRect();
+    const r = D.roles[id], s = stage.getBoundingClientRect();
+    const hot = hots.find(item => item.dataset.id === id);
+    const anchor = id === 'jm' ? hot?.querySelector('.tw-truckimg') :
+      id === 'adt' ? hot?.querySelector('.tw-adtsign') :
+      id === 'toyota' ? hot?.querySelector('.tw-facade') : bots[id]?.el || hot;
+    if (!anchor) { hideLabel(); return; }
+    const at = anchor.getBoundingClientRect();
     label.style.setProperty('--tint', r.tint);
     label.innerHTML = `<b>${yy(r)}</b>${esc(nameOf(r))}`;
     label.style.left = (at.left + at.width / 2 - s.left) + 'px';
@@ -1625,7 +1629,7 @@ onmessage = async ({ data: j }) => {
   // it, and otherwise ambles about inside the patch.
   const steer = (b, dt, now) => {
     const [x0, x1, y0, y1] = b.box;
-    const near = !b.scared && ptr && !cur && ptr.x > x0 - b.reach && ptr.x < x1 + b.reach && ptr.y > y0 - b.reach && ptr.y < y1 + b.reach;
+    const near = !b.scared && ptr && (!cur || (cur === "rjax" && b === bots.rjax)) && ptr.x > x0 - b.reach && ptr.x < x1 + b.reach && ptr.y > y0 - b.reach && ptr.y < y1 + b.reach;
     if (b.scared) { b.tx = x1; b.ty = y0; }
     else if (near) {
       const side = ptr.x >= b.x ? -1 : 1;
@@ -1658,7 +1662,7 @@ onmessage = async ({ data: j }) => {
     if (dt > 0 && showRover && (!cur || bots.rfa.scared)) {
       if (!bots.rfa.dead) steer(bots.rfa, dt, now);
     }
-    if (dt > 0 && showRobot && !cur) {
+    if (dt > 0 && showRobot && (!cur || cur === 'rjax')) {
       const close = !bots.rjax.dead && steer(bots.rjax, dt, now) && Math.hypot(ptr.x - bots.rjax.x, ptr.y - bots.rjax.y) < 230;
       const want = close ? [ptr.x, ptr.y] : TARGET;
       aim = [aim[0] + (want[0] - aim[0]) * Math.min(1, dt * 2.5), aim[1] + (want[1] - aim[1]) * Math.min(1, dt * 2.5)];

@@ -59,13 +59,13 @@ const OC = Object.fromEntries(P.offclock.map((o) => [o.id, o]));
 const EL = OC.electronics.steps;
 const BENCH = [
   { id: 'p-civic', name: 'My Civic', tint: '#2b4bb3', zoom: [3528, 440, 214, 96], pin: [3655, 458] },
-  { id: 'p-macbook', name: 'MacBook', tint: '#8a8f99', zoom: [3757, 418, 120, 66], pin: [3817, 449] },
-  { id: 'p-lcd', name: 'Arduino', tint: '#0ea5e9', step: [0], title: 'My first Arduino circuit', zoom: [3790, 418, 120, 66], pin: [3850, 446] },
-  { id: 'p-drive', name: 'Hard drive', tint: '#64748b', step: [1], title: 'The dead hard drive', zoom: [3821, 418, 120, 66], pin: [3881, 453] },
-  { id: 'p-iron', name: 'Pencil iron', tint: '#f59e0b', step: [2], title: 'The homemade soldering iron', zoom: [3856, 418, 120, 66], pin: [3916, 453] },
-  { id: 'p-lid', name: 'Auto lid', tint: '#14b8a6', step: [5, 6], role: 'Off the clock · a college group project', title: 'The self-opening toilet lid', zoom: [3900, 418, 120, 66], pin: [3960, 450] },
-  { id: 'p-oldlap', name: 'Old laptop', tint: '#475569', step: [4], badge: 'Try', role: 'Off the clock · an experiment, just for fun', title: 'The smallest OS I could find', zoom: [3936, 418, 120, 66], pin: [3996, 449] },
-  { id: 'p-dehum', name: 'Dehumidifier', tint: '#38bdf8', step: [3], role: 'Off the clock · a teardown', title: 'Why did the dehumidifier stop?', zoom: [3971, 418, 120, 66], pin: [4031, 438] }
+  { id: 'p-macbook', name: 'MacBook', tint: '#8a8f99', zoom: [3767, 424, 100, 54], pin: [3817, 449] },
+  { id: 'p-lcd', name: 'Arduino', tint: '#0ea5e9', step: [0], title: 'My first Arduino circuit', zoom: [3800, 424, 100, 54], pin: [3850, 446] },
+  { id: 'p-drive', name: 'Hard drive', tint: '#64748b', step: [1], title: 'The dead hard drive', zoom: [3831, 424, 100, 54], pin: [3881, 453] },
+  { id: 'p-iron', name: 'Pencil iron', tint: '#f59e0b', step: [2], title: 'The homemade soldering iron', zoom: [3866, 424, 100, 54], pin: [3916, 453] },
+  { id: 'p-lid', name: 'Auto lid', tint: '#14b8a6', step: [5, 6], role: 'Off the clock · a college group project', title: 'The self-opening toilet lid', zoom: [3910, 424, 100, 54], pin: [3960, 450] },
+  { id: 'p-oldlap', name: 'Old laptop', tint: '#475569', step: [4], badge: 'Try', role: 'Off the clock · an experiment, just for fun', title: 'The smallest OS I could find', zoom: [3946, 424, 100, 54], pin: [3996, 449] },
+  { id: 'p-dehum', name: 'Dehumidifier', tint: '#38bdf8', step: [3], role: 'Off the clock · a teardown', title: 'Why did the dehumidifier stop?', zoom: [3981, 424, 100, 54], pin: [4031, 438] }
 ];
 /* Then the software, each as a real thing around the house: the balanced
    tree is a topiary trimmed into a perfect binary tree, the marketplace is a
