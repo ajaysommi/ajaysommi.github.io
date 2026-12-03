@@ -836,21 +836,66 @@ onmessage = async ({ data: j }) => {
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const SWEEP_SPAN = 3.2;
   const chromium = /Chrome\//.test(navigator.userAgent);
+  const captureReturns = chromium && typeof scene.startViewTransition === 'function';
+  if (captureReturns) scene.classList.add('tw-capture-viewport');
   let zoomUntil = 0;
   const zooming = () => scene.classList.contains('tw-zooming') || performance.now() < zoomUntil;
   let cameraMotion = [];
+  let returnCapture;
   const stopCamera = () => {
     cancelAnimationFrame(anim);
+    if (returnCapture) {
+      // Chrome rejects ready if a resize or another camera move skips capture.
+      returnCapture.ready.catch(() => {});
+      returnCapture.skipTransition();
+      returnCapture = null;
+      scene.classList.remove('tw-return-capture', 'tw-zooming', 'tw-moving');
+    }
     for (const motion of cameraMotion) motion.cancel();
     cameraMotion = [];
   };
   const tween = (to, ms = 850, fn = ease, done, { streetReturn = false, preparedPan, onStart } = {}) => {
+    if (streetReturn && captureReturns && cameraMotion.length) {
+      // A close during the opening animation must capture the visible pose.
+      for (const motion of cameraMotion) motion.commitStyles();
+    }
     stopCamera();
     zoomUntil = reduced ? 0 : performance.now() + ms + 40;
     if (reduced) { setVB(to); onStart?.(); done?.(); return; }
     // While the scene moves the glow steps aside (redrawing it at every
     // step of the zoom is the expensive part) and comes back when it lands.
     const from = vb.slice();
+    // Deep zooms can leave holes as Chrome rasterizes the live SVG tiles
+    // at several scales. Animate a viewport-sized capture of the street and
+    // keep the sharp close-up over it until it shrinks into place.
+    // An interrupted cross-town trip can have scenery between the two views.
+    // Use the live camera there so that intervening scenery stays visible.
+    const fitsReturn = streetReturn && captureReturns &&
+      from[0] >= to[0] - 1 && from[1] >= to[1] - 1 &&
+      from[0] + from[2] <= to[0] + to[2] + 1 && from[1] + from[3] <= to[1] + to[3] + 1;
+    if (fitsReturn) {
+      const ratio = from[2] / to[2];
+      const dx = (from[0] - to[0]) * viewportWidth / to[2];
+      const dy = (from[1] - to[1]) * viewportWidth / to[2];
+      scene.style.setProperty('--return-inset', `translate(${dx}px, ${dy}px) scale(${ratio})`);
+      scene.style.setProperty('--return-start', `translate(${-dx / ratio}px, ${-dy / ratio}px) scale(${1 / ratio})`);
+      scene.style.setProperty('--return-ms', ms + 'ms');
+      scene.classList.add('tw-return-capture', 'tw-zooming');
+      const capture = scene.startViewTransition(() => {
+        if (returnCapture === capture) setVB(to);
+      });
+      returnCapture = capture;
+      capture.finished.then(() => {
+        if (returnCapture !== capture) return;
+        returnCapture = null;
+        zoomUntil = 0;
+        scene.classList.remove('tw-return-capture', 'tw-zooming', 'tw-moving', 'tw-glide');
+        syncActors();
+        queueRestage();
+        done?.();
+      });
+      return;
+    }
     scene.classList.add('tw-moving', 'tw-zooming'); scene.classList.toggle('tw-glide', ms >= 2000);
     const targetDensity = viewportWidth / to[2];
     const startDensity = viewportWidth / from[2];
@@ -906,6 +951,7 @@ onmessage = async ({ data: j }) => {
         // Install the final transforms beneath the animations before releasing them.
         if (compositorReturn && cameraMotion.length) placeVB(to, true, sweeps);
         stopCamera();
+        if (streetReturn) zoomUntil = 0;
         scene.classList.remove('tw-moving', 'tw-zooming', 'tw-glide');
         setVB(to);
         done?.();

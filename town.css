@@ -1948,3 +1948,24 @@ html:not(.classic):has(.tw-scene.tw-zooming) .tw-bar > header.nav.glass {
   }
   @keyframes town-lay-pigment { to { clip-path: inset(-2% -1% -2% -1%); } }
 }
+
+/* Chrome captures the scene at viewport size. Both views follow one camera
+   path while the cards, weather controls and navigation stay live above it. */
+.tw-scene.tw-capture-viewport { contain: layout paint; overflow: clip; }
+/* Keep the capture group stationary, including its first and last frames.
+   Each image owns its full transform so the close-up starts at identity. */
+.tw-return-capture::view-transition-group(root) { animation: none; }
+.tw-return-capture::view-transition-new(root),
+.tw-return-capture::view-transition-old(root) {
+  transform-origin: 0 0;
+  mix-blend-mode: normal;
+  animation: tw-return-wide var(--return-ms) cubic-bezier(.65,0,.35,1) both;
+}
+.tw-return-capture::view-transition-old(root) {
+  z-index: 1;
+  animation-name: tw-return-close, tw-return-detail;
+  animation-timing-function: cubic-bezier(.65,0,.35,1), linear;
+}
+@keyframes tw-return-wide { from { transform: var(--return-start); } to { transform: none; } }
+@keyframes tw-return-close { from { transform: none; } to { transform: var(--return-inset); } }
+@keyframes tw-return-detail { 0%, 20% { opacity: 1; } 80%, 100% { opacity: 0; } }
