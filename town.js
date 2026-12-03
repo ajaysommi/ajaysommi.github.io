@@ -835,6 +835,7 @@ onmessage = async ({ data: j }) => {
   const setVB = (b) => placeVB(b, false);
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const SWEEP_SPAN = 3.2;
+  const chromium = /Chrome\//.test(navigator.userAgent);
   let zoomUntil = 0;
   const zooming = () => scene.classList.contains('tw-zooming') || performance.now() < zoomUntil;
   let cameraMotion = [];
@@ -881,6 +882,7 @@ onmessage = async ({ data: j }) => {
       };
     };
     const sweeps = preparedPan ?? (ms < 2000 ? [sweep(false), sweep(true)] : undefined);
+    const compositorReturn = streetReturn && chromium && sweeps?.every(Boolean) && !!scene.animate;
     const interpolate = u => {
       const k = fn(clamp(u, 0, 1));
       return from.map((v, i) => v + (to[i] - v) * k);
@@ -901,6 +903,8 @@ onmessage = async ({ data: j }) => {
         }
         anim = requestAnimationFrame(f);
       } else {
+        // Install the final transforms beneath the animations before releasing them.
+        if (compositorReturn && cameraMotion.length) placeVB(to, true, sweeps);
         stopCamera();
         scene.classList.remove('tw-moving', 'tw-zooming', 'tw-glide');
         setVB(to);
@@ -910,7 +914,7 @@ onmessage = async ({ data: j }) => {
     const start = t => {
       // Keep the prepared return tiles on the same transform path as a pan,
       // so WebKit doesn't swap a separately animated backing store at the end.
-      if (!streetReturn && sweeps?.every(Boolean) && scene.animate) {
+      if (compositorReturn || (!streetReturn && sweeps?.every(Boolean) && scene.animate)) {
         const steps = Math.ceil(ms / 12);
         const frames = Array.from({ length: steps + 1 }, (_, i) => interpolate(i / steps));
         cameraMotion = [streetPlane, skyPlane].map((plane, i) => {
@@ -925,10 +929,9 @@ onmessage = async ({ data: j }) => {
       f(t);
     };
     if (from[2] !== to[2] && sweeps?.some(Boolean)) {
-      // Give the browser a paint at the prepared resolution before moving:
-      // the street's layers in one frame and the sky's in the next, so no
-      // single frame carries both.
-      placeVB(from, true, [sweeps[0], undefined]);
+      // Prepare both Chromium return layers together so there is a full paint
+      // before they move. Other transitions can spread setup over two frames.
+      placeVB(from, true, compositorReturn ? sweeps : [sweeps[0], undefined]);
       zoomUntil += 80;
       anim = requestAnimationFrame(() => {
         placeVB(from, true, sweeps);
