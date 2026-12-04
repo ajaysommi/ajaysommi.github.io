@@ -925,7 +925,6 @@ const onScrollFrame = (() => {
      the smile, while nothing on the page is moving. */
   Promise.all([built, fonts, markDone, barDone]).then(() => {
     const paintedTown = !reduced && matchMedia('(min-width: 720px)').matches && prepareTown();
-    prepare();
     if (paintedTown) {
       /* The town's pictures along the opening pan arrive and decode behind the
          paper first: a moment longer on the loader for a pan that never draws
@@ -933,12 +932,26 @@ const onScrollFrame = (() => {
       const art = el.townArt ? Promise.race([el.townArt, new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve();
       return art.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     }
-  }).then(smile).then(finish);
+  })
+    /* A language chosen on the loading screen (i18n.js) is laid over the page
+       before it shows; on a first visit the screen waits here for the choice.
+       The flight is built after it, from where the nav sits in that language. */
+    .then(() => window.SiteI18N && window.SiteI18N.gate())
+    .then(() => { prepare(); return new Promise(resolve => requestAnimationFrame(resolve)); })
+    .then(smile).then(finish);
 
   // Hard cap so a hung asset can never trap the visitor behind the overlay
   // (a little longer where the town's pictures are being readied behind it).
   const townFirst = !reduced && !!el.querySelector('.town-paint-paper') && matchMedia('(min-width: 720px)').matches;
-  setTimeout(lift, townFirst ? 6500 : 4000);
+  // (Not while a language is being chosen; once it is, the usual way out has a moment first.)
+  let heldForLanguage = false;
+  const cap = () => {
+    const i18n = window.SiteI18N;
+    if (i18n && i18n.holding) { heldForLanguage = true; setTimeout(cap, 400); return; }
+    if (heldForLanguage) { heldForLanguage = false; setTimeout(cap, 3000); return; }
+    (i18n ? Promise.race([i18n.gate(), new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve()).then(lift);
+  };
+  setTimeout(cap, townFirst ? 6500 : 4000);
 })();
 
 /* ==========================================================================
@@ -3285,10 +3298,11 @@ const palette = (() => {
   const stopTyping = () => { clearTimeout(typer); typer = 0; };
   const startTyping = () => {
     stopTyping();
-    if (prefersReduced()) { input.placeholder = 'Search'; return; }
+    if (prefersReduced()) { input.placeholder = window.SiteI18N ? window.SiteI18N.t('Search') : 'Search'; return; }
     let w = 0, n = 0, back = false;
     const tick = () => {
-      const word = EXAMPLES[w];
+      // (in the language the site is shown in, where there is one: i18n.js)
+      const word = window.SiteI18N ? window.SiteI18N.t(EXAMPLES[w]) : EXAMPLES[w];
       input.placeholder = word.slice(0, n);
       let wait;
       if (!back) {

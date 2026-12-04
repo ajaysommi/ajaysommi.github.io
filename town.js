@@ -1112,7 +1112,18 @@ onmessage = async ({ data: j }) => {
     });
     mo.observe(loader, { attributes: true, attributeFilter: ['class'] });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    setTimeout(() => { begin(); startBar(); }, 7500);
+    // (not while the loading screen waits for a language: i18n.js marks that
+    // with lang-hold, and the 7.5 s start over again once it's chosen)
+    const late = () => {
+      const root = document.documentElement;
+      if (root.classList.contains('lang-hold')) {
+        new MutationObserver((_, mo) => { if (!root.classList.contains('lang-hold')) { mo.disconnect(); setTimeout(late, 7500); } })
+          .observe(root, { attributes: true, attributeFilter: ['class'] });
+        return;
+      }
+      begin(); startBar();
+    };
+    setTimeout(late, 7500);
   } else { startBar(); lampsOn(); setTimeout(() => hint(), 700); setTimeout(flyAway, 1600); setTimeout(bakeAhead, 2500); }
 
   /* ---------------------------------------------------------- how to get around */

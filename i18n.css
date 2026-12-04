@@ -1,0 +1,121 @@
+/* ==========================================================================
+   The language picker on the loading screen, the hellos scattered around it,
+   and the little globe that asks again (see i18n.js). An experiment.
+   ========================================================================== */
+
+/* Hellos in many languages, scattered over the loading screen around the
+   mark. Each sets down with a small rise and then drifts on its own slow
+   breath; only opacity and transforms move, so the compositor runs them. */
+/* (as tall as the screen you can see: on phones the paper runs on below it) */
+.lang-hellos { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; z-index: 0; overflow: hidden; pointer-events: none; }
+.lang-hellos span {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% -50%;
+  rotate: var(--r);
+  opacity: var(--o);
+  color: var(--hc, var(--ink));
+  font: 700 calc(15px * var(--s)) / 1 Nunito, var(--font-sans, system-ui), system-ui, sans-serif;
+  white-space: nowrap;
+  letter-spacing: .01em;
+}
+.lang-hellos span:nth-child(4n + 1) { --hc: var(--paint-water, color-mix(in oklab, var(--ink) 80%, #3d68ff)); }
+.lang-hellos span:nth-child(4n + 2) { --hc: var(--paint-clay, color-mix(in oklab, var(--ink) 75%, #ff6b35)); }
+.lang-hellos span:nth-child(4n + 3) { --hc: var(--paint-moss, var(--ink)); }
+.lang-hellos span:nth-child(4n + 4) { --hc: var(--paint-ochre, color-mix(in oklab, var(--ink) 85%, #c9a227)); }
+.lang-hellos i { display: block; font-style: normal; opacity: 0; }
+.page-loader.is-go .lang-hellos i {
+  animation: lang-hello-in .9s cubic-bezier(.2, .7, .2, 1) var(--d) both,
+             lang-hello-drift var(--f) ease-in-out calc(var(--d) + .9s) infinite alternate;
+}
+@keyframes lang-hello-in { from { opacity: 0; transform: translateY(9px) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes lang-hello-drift { from { transform: none; } to { transform: translateY(-6px); } }
+/* they clear out with the paper */
+.page-loader.is-flying .lang-hellos { opacity: 0; transition: opacity .35s ease; }
+
+/* The picker sits just under the bar. It's outside the loading screen
+   (which is hidden from assistive tech and takes no clicks) and goes with it. */
+.lang-pick {
+  position: fixed;
+  left: 50%;
+  top: calc(50% + 94px);
+  z-index: 10000;
+  display: grid;
+  justify-items: center;
+  gap: 11px;
+  width: min(92vw, 640px);
+  translate: -50% 0;
+  opacity: 0;
+  pointer-events: none;
+  font-family: var(--font-sans, system-ui), system-ui, sans-serif;
+}
+.page-loader.is-go + .lang-pick { animation: lang-pick-in .6s cubic-bezier(.2, .7, .2, 1) .35s both; pointer-events: auto; }
+.lang-pick.out { animation: none; opacity: 0 !important; pointer-events: none; transition: opacity .3s ease; }
+@keyframes lang-pick-in { from { opacity: 0; translate: -50% 8px; } to { opacity: 1; translate: -50% 0; } }
+
+/* "Choose a language", in each of the picker's languages in turn */
+.lang-ask { display: grid; margin: 0; color: color-mix(in oklab, var(--ink) 62%, transparent); font-size: 12.5px; font-weight: 600; letter-spacing: .02em; }
+.lang-ask span { grid-area: 1 / 1; justify-self: center; opacity: 0; animation: lang-ask 9.6s linear calc(var(--i) * 1.6s) infinite; }
+@keyframes lang-ask { 0% { opacity: 0; } 2%, 14.6% { opacity: 1; } 16.6%, 100% { opacity: 0; } }
+
+.lang-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.lang-list button {
+  appearance: none;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in oklab, var(--ink) 20%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--bg) 78%, transparent);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: background-color .2s, border-color .2s, color .2s, transform .2s;
+}
+.lang-list button:hover { border-color: color-mix(in oklab, var(--ink) 42%, transparent); background: color-mix(in oklab, var(--bg) 60%, var(--ink) 8%); }
+.lang-list button:active { transform: scale(.96); }
+.lang-list button:focus-visible { outline: 2px solid var(--accent, #3d68ff); outline-offset: 2px; }
+.lang-list button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+
+@media (max-width: 719px) {
+  .lang-pick { top: calc(50% + 86px); gap: 9px; }
+  .lang-list { gap: 7px; max-width: 340px; }
+  .lang-list button { padding: 7px 12px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-loader.is-go .lang-hellos i { animation: none; opacity: 1; }
+  .page-loader.is-go + .lang-pick { animation: none; opacity: 1; }
+  .lang-ask span { animation: none; }
+  .lang-ask span:first-child { opacity: 1; }
+}
+
+/* On a page without the loading screen, the globe opens the same picker in a card. */
+.lang-float {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in oklab, var(--bg, #111) 55%, transparent);
+}
+.lang-float .lang-pick {
+  position: static;
+  translate: none;
+  opacity: 1;
+  pointer-events: auto;
+  padding: 18px 18px 20px;
+  border: 1px solid color-mix(in oklab, var(--ink, #eee) 14%, transparent);
+  border-radius: 20px;
+  background: var(--bg, #111);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, .55);
+}
+
+/* Hindi: Devanagari's vowel marks reach above and below a Latin line, and its
+   letters join along a top line that letter-spacing would break apart. So the
+   tightly set headings get more room, and nothing outside the artwork is
+   spaced out. */
+html.lang-hi :is(h1, h2, h3, h4, .mx-ph, .mxs-head h3, .mx-st-t b, .since-line strong) { line-height: 1.38 !important; }
+html.lang-hi body *:not(svg):not(svg *) { letter-spacing: normal !important; }

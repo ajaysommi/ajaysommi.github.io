@@ -1076,8 +1076,11 @@ window.OSX = (function () {
   };
   const chooseLang = () => new Promise((resolve) => {
     const s = h('div', 'ox-boot ox-setup');
+    // the language chosen for the rest of the site starts out selected here, where this machine has it
+    let site = null; try { site = localStorage.getItem('site-lang'); } catch (e) {}
+    const first = Math.max(0, window.I18N.LANGS.findIndex(([c]) => c === site));
     const draw = () => {
-      s.innerHTML = `<div class="ox-card">${GLOSSY()}<h1>SommiOS X</h1><p>${t('Select your language')}</p><div class="ox-langs" role="listbox" aria-label="Language">${window.I18N.LANGS.map(([c, n], i) => `<button type="button" role="option" data-l="${c}"${i === 0 ? ' class="on"' : ''}><i>${FLAG[c]}</i><span>${esc(n)}</span></button>`).join('')}</div><div class="ox-power"><button type="button" data-p="r"><i><svg viewBox="0 0 20 20"><path d="M13 4 6 10l7 6z" fill="currentColor"/></svg></i>${t('Restart')}</button><button type="button" data-p="s"><i><svg viewBox="0 0 20 20"><path d="M10 2.5v7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6 5.2a6.4 6.4 0 1 0 8 0" fill="none" stroke="currentColor" stroke-width="2"/></svg></i>${t('Shut Down')}</button></div></div>`;
+      s.innerHTML = `<div class="ox-card">${GLOSSY()}<h1>SommiOS X</h1><p>${t('Select your language')}</p><div class="ox-langs" role="listbox" aria-label="Language">${window.I18N.LANGS.map(([c, n], i) => `<button type="button" role="option" data-l="${c}"${i === first ? ' class="on"' : ''}><i>${FLAG[c]}</i><span>${esc(n)}</span></button>`).join('')}</div><div class="ox-power"><button type="button" data-p="r"><i><svg viewBox="0 0 20 20"><path d="M13 4 6 10l7 6z" fill="currentColor"/></svg></i>${t('Restart')}</button><button type="button" data-p="s"><i><svg viewBox="0 0 20 20"><path d="M10 2.5v7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6 5.2a6.4 6.4 0 1 0 8 0" fill="none" stroke="currentColor" stroke-width="2"/></svg></i>${t('Shut Down')}</button></div></div>`;
     };
     draw();
     root.appendChild(s);
