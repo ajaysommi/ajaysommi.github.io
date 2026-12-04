@@ -11,6 +11,11 @@
   const mx = document.getElementById('mx');
   if (!mx) return;
   const phone = matchMedia('(max-width: 719px)');
+  // Sheets transfer focus when opened and closed, including after a tap.
+  addEventListener('pointerdown', () => {
+    if (phone.matches) document.documentElement.classList.add('mx-pointer');
+  }, true);
+  addEventListener('keydown', () => document.documentElement.classList.remove('mx-pointer'), true);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -228,78 +233,6 @@
     const b = document.createElement('b'); b.textContent = s.textContent;
     used.append(b, s.dataset.used ? ` — used at ${s.dataset.used}.` : ' — one I bring to every team and class project.');
   }));
-
-  /* ------------------------------------------------------------ words */
-  (() => {
-    const deck = $('.mx-deck', mx);
-    if (!deck) return;
-    let order = $$('.mx-note', deck);
-    const dots = $$('.mx-dots i', mx), count = $('.mx-count', mx), n = order.length;
-    const lay = (instant) => {
-      order.forEach((el, d) => {
-        const k = Math.min(d, 2);
-        el.style.transition = instant ? 'none' : 'transform .6s cubic-bezier(.2,.8,.2,1), opacity .4s';
-        el.style.zIndex = String(n - d);
-        el.style.opacity = d < 3 ? '1' : '0';
-        el.style.pointerEvents = d ? 'none' : 'auto';
-        el.style.transform = `translate3d(0,${k * 10}px,0) scale(${1 - k * 0.05})`;
-        el.setAttribute('aria-hidden', String(d !== 0));
-      });
-      const i = +order[0].dataset.i;
-      dots.forEach((dt, k) => dt.classList.toggle('on', k === i));
-      if (count) count.textContent = `${i + 1} / ${n}`;
-    };
-    const next = (dir) => {
-      if (dir > 0) {
-        // back: the one before slides in from the left, on top
-        lay();
-        const el = order.pop(); order.unshift(el);
-        el.style.transition = 'none'; el.style.zIndex = String(n + 1); el.style.opacity = '0';
-        el.style.transform = `translate3d(${-(deck.clientWidth + 60)}px,-10px,0) rotate(-14deg)`;
-        void el.offsetWidth; lay();
-        return;
-      }
-      const el = order[0];
-      el.style.transition = 'transform .4s cubic-bezier(.3,.6,.4,1), opacity .4s';
-      el.style.transform = `translate3d(${dir * (deck.clientWidth + 60)}px,-10px,0) rotate(${dir * 14}deg)`;
-      el.style.opacity = '0';
-      setTimeout(() => { order.push(order.shift()); lay(); }, reduced ? 0 : 230);
-    };
-    let d = null;
-    deck.addEventListener('pointerdown', (e) => {
-      const el = e.target.closest('.mx-note');
-      if (!el || el !== order[0]) return;
-      d = { el, x: e.clientX, id: e.pointerId, v: 0, lx: e.clientX, lt: performance.now(), dx: 0 };
-      el.style.transition = 'none';
-      try { el.setPointerCapture(e.pointerId); } catch (err) {}
-    });
-    deck.addEventListener('pointermove', (e) => {
-      if (!d || e.pointerId !== d.id) return;
-      const now = performance.now();
-      d.v = d.v * 0.6 + ((e.clientX - d.lx) / Math.max(1, now - d.lt)) * 0.4; d.lx = e.clientX; d.lt = now;
-      d.dx = e.clientX - d.x;
-      d.el.style.transform = `translate3d(${d.dx}px,0,0) rotate(${d.dx * 0.05}deg)`;
-    });
-    const end = (e) => {
-      if (!d || e.pointerId !== d.id) return;
-      const { dx, lt } = d; let { v } = d; d = null;
-      if (performance.now() - lt > 90) v = 0;
-      if (Math.abs(dx) > deck.clientWidth * 0.25 || Math.abs(v) > 0.6) { buzz(); next(Math.sign(dx || v) || 1); } else lay();
-    };
-    deck.addEventListener('pointerup', end);
-    deck.addEventListener('pointercancel', end);
-    deck.addEventListener('click', (e) => { if (e.target.closest('.mx-note') === order[0] && !d) { /* a tap reads on */ } });
-    // As tall as its longest note, so nothing is cut off.
-    const size = () => {
-      let h = 0;
-      order.forEach((el) => { el.style.bottom = 'auto'; h = Math.max(h, el.offsetHeight); el.style.bottom = ''; });
-      if (h) deck.style.height = h + 'px';
-      fit();
-    };
-    lay(true); size();
-    addEventListener('resize', size);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
-  })();
 
   /* ---------------------------------------------------------- stories */
   /* Like stories on a phone: each photo for a few seconds, bars along the

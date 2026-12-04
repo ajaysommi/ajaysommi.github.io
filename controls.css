@@ -150,3 +150,40 @@ button.ui-close::after {
   -webkit-mask-image: var(--scroll-cue-mask);
   mask-image: var(--scroll-cue-mask);
 }
+
+/* The inner contour follows the outer frame minus its border and padding. */
+:root {
+  --window-corner: 34px;
+  --tile-corner: 23px;
+  --detail-corner: 12px;
+}
+@supports (corner-shape: superellipse(1.6)) {
+  :root {
+    --window-corner: 48px;
+    --tile-corner: 32px;
+    --detail-corner: 16px;
+  }
+}
+html:not(.classic) :is(.tw-panel, .tw-memory-card, .tw-resume-dialog) {
+  border-radius: var(--window-corner);
+  corner-shape: superellipse(1.6);
+}
+html:not(.classic) :is(.tw-hint, .tw-pop),
+.mx :is(.mx-stop, .mx-edu, .mx-proj, .mx-story-b, .mx-quote, .mx-note, .mx-eras) {
+  border-radius: var(--tile-corner);
+  corner-shape: superellipse(1.6);
+}
+.tw-memory-card img {
+  border-radius: calc(var(--window-corner) - var(--frame-edge) / 2);
+  corner-shape: superellipse(1.6);
+}
+.tw-pop :is(a, button) {
+  border-radius: calc(var(--tile-corner) - 7px);
+  corner-shape: superellipse(1.6);
+}
+.tw-panel :is(.tw-p-pics button, .tw-p-steps button, .tw-p-stats li, .tw-p-links, .tw-p-quote),
+.mx-stop .mx-st-mono, .mxs-pics img, .mxs-stats li {
+  border-radius: var(--detail-corner);
+  corner-shape: superellipse(1.6);
+}
+.tw-p-links .tw-p-link { corner-shape: superellipse(1.6); }

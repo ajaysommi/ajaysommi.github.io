@@ -381,7 +381,7 @@
 /* ---------------------------------------------------------- gift bows */
 
 /* ---------------------------------------------------------- the card: what the place is */
-.tw-p-about { margin: 0 0 12px; padding: 8px 10px; border-left: 3px solid var(--tint); border-radius: 4px; background: color-mix(in srgb, var(--tint) 8%, transparent); font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.tw-p-about { margin: 0 0 12px; padding: 8px 10px; border-left: 3px solid var(--tint); border-radius: 4px 16px 16px 4px; corner-shape: round squircle squircle round; background: color-mix(in srgb, var(--tint) 8%, transparent); font-size: 13px; line-height: 1.45; color: var(--ink-2); }
 
 /* The still halo behind whatever is lit (see glow() in town.js). */
 .tw-halo { pointer-events: none; }
@@ -434,7 +434,7 @@
   html:not(.classic) .tw-bar { --tw-bar-height: 58px; position: fixed; inset: 16px auto auto 16px; z-index: 60; display: flex; gap: 8px; }
   html:not(.classic) header.nav { position: relative; inset: auto; transform: none !important; width: auto !important; height: var(--tw-bar-height); gap: 2px !important; padding: 5px 6px !important; }
   html:not(.classic) header.nav :is(.nav-links, #paletteBtn, .cta, #navToggle) { display: none !important; }
-  html:not(.classic) header.nav .nav-actions { gap: 2px; margin-left: 2px; }
+  html:not(.classic) header.nav .nav-actions { gap: 2px; margin-left: 0; }
   html:not(.classic) button.tw-navx { display: grid !important; }
   html:not(.classic) div.tw-navx { display: block !important; position: relative; }
   html.classic a.tw-classic-back { display: grid !important; }
@@ -1899,14 +1899,14 @@ html:not(.classic):has(.tw-scene.tw-zooming) .tw-bar > header.nav.glass {
     --paint-clay: #b57865; --paint-ochre: #ad894e;
     --paint-distance: #acc9df; --paint-ridge: #87abc5; --paint-meadow: #b3c7b9;
     --paint-treeline: #344e49; --paint-wood: #83a9a6; --paint-highlight: #fff2d2;
-    --paint-sheet: #c0dbee; --paint-light: #e1eef4;
+    --paint-sheet: #cadfee; --paint-light: #e7f0f4; --paint-base: white;
   }
   html[data-theme="midnight"]:not(.classic) .page-loader {
     --paint-moss: #8c9bb9; --paint-water: #85afcf;
     --paint-clay: #c58f94; --paint-ochre: #ceb591;
     --paint-distance: #465273; --paint-ridge: #566485; --paint-meadow: #485775;
     --paint-treeline: #77998f; --paint-wood: #415571; --paint-highlight: #c6d4e4;
-    --paint-sheet: #1b2945; --paint-light: #303d5b;
+    --paint-sheet: #202a3c; --paint-light: #343e51; --paint-base: #202228;
   }
   .town-paint-paper {
     overflow: hidden;
@@ -1971,11 +1971,16 @@ html:not(.classic):has(.tw-scene.tw-zooming) .tw-bar > header.nav.glass {
 @keyframes tw-return-detail { 0%, 20% { opacity: 1; } 80%, 100% { opacity: 0; } }
 
 @media (min-width: 720px) {
-  html:not(.classic,[data-theme="midnight"],[data-theme="terminal"]) .town-paint-paper::before {
-    content: ""; position: absolute; inset: 0; background: white;
-    animation: tw-paper-wash 1.4s ease-out both;
+  html:not(.classic) .town-paint-paper::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: var(--paint-base); opacity: .08;
   }
-  @keyframes tw-paper-wash { to { opacity: 0; } }
+}
+@media (min-width: 720px) and (prefers-reduced-motion: no-preference) {
+  html:not(.classic) .town-paint-paper::before {
+    animation: tw-paper-wash 2.8s cubic-bezier(.42,0,.36,1) both;
+  }
+  @keyframes tw-paper-wash { from { opacity: 1; } to { opacity: .08; } }
 }
 @media (max-width: 719px) {
   html body #siteNav, html body .dock-fab { background: var(--surface2, color-mix(in srgb, var(--bg) 88%, var(--ink))) !important; }
@@ -1986,3 +1991,11 @@ html:not(.classic):has(.tw-scene.tw-zooming) .tw-bar > header.nav.glass {
 @media (prefers-reduced-motion: no-preference) {
   .tw.intro .tw-zooming .tw-bfly-w path { animation-name: tw-flap !important; animation-play-state: running !important; }
 }
+
+html:not(.classic) .tw-bar #siteNav {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html:not(.classic) .tw button.tw-pan { background: color-mix(in srgb, var(--tw-paper) 48%, transparent); color: var(--tw-forest-ink); }
+html:not(.classic) .tw button.tw-pan:hover { background: color-mix(in srgb, var(--tw-paper) 65%, transparent); }

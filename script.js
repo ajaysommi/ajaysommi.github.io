@@ -666,7 +666,19 @@ const onScrollFrame = (() => {
       ], { duration: D, ...fx }));
     };
 
-    if (phone) flySoft(); else flyPieces();
+    if (!phone && el.querySelector('.town-paint-paper') && /Chrome\//.test(navigator.userAgent)) {
+      // Keep the painted pieces on one moving layer while the street pans beneath them.
+      const start = 'translate3d(0, 0, 0) scale(1)';
+      const end = `translate3d(${dx}px, ${dy}px, 0) scale(${sc})`;
+      anims.push(ani(markBox, [
+        { transform: start, opacity: 1 },
+        { transform: start, opacity: 1, offset: o(TS), easing: EASE_FLIGHT },
+        { transform: end, opacity: 1, offset: o(T_LAND) },
+        { transform: end, opacity: 1, offset: o(T_SWAP) },
+        { transform: end, opacity: 0, offset: o(T_SWAP + 8) },
+        { transform: end, opacity: 0 },
+      ], { duration: D, ...fx }));
+    } else if (phone) flySoft(); else flyPieces();
 
     // Keep the printed mark intact through the blink. The ink clears only
     // on the approach to the menu, on the same clock as the moving pieces.
@@ -1009,7 +1021,7 @@ function setTheme(name, announce = true, remember = true) {
   const sky = !root.classList.contains('classic') && document.getElementById('town') && window.__twBar && window.__twBar();
   meta.content = sky || (name === 'daylight' ? '#eef2f8' : '#050814');
   syncLogoTheme();
-  if (announce) toast(`${name[0].toUpperCase()}${name.slice(1)} theme`);
+  if (announce && !sky) toast(`${name[0].toUpperCase()}${name.slice(1)} theme`);
 }
 
 syncLogoTheme();

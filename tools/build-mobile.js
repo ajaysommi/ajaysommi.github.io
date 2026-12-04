@@ -64,7 +64,7 @@ const SHAPE = {
 const TABS = [['path', 'Path', 'experience'], ['projects', 'Projects', 'projects'], ['life', 'Life', 'offclock'], ['skills', 'Skills', 'skills'], ['words', 'Words', 'recs']];
 const langs = [...new Set(P.projects.map((p) => p.lang))];
 
-const logoOf = (e) => LOGO[e.id] ? `<span class="mx-logo">${pic(LOGO[e.id])}</span>` : `<span class="mx-logo mx-logo-t" aria-hidden="true">${esc(initials(e.short))}</span>`;
+const logoOf = (e) => LOGO[e.id] ? `<span class="mx-logo">${pic(MARKONLY[e.id] || LOGO[e.id])}</span>` : `<span class="mx-logo mx-logo-t" aria-hidden="true">${esc(initials(e.short))}</span>`;
 /* A stop on the path: the logo glowing in its own colour, and a much larger,
    fainter copy of it tipped into the card's corner, the way the Gators mark
    peers into the education card on the desktop. */
@@ -82,8 +82,8 @@ const stop = (e, i) => {
 const roleSheet = (e) => {
   const [a, b] = lead(STORY[e.id] || e.text);
   return `<template id="mx-role-${e.id}">
-    <header class="mxs-head">${logoOf(e)}<div><p class="mx-mono">${esc(e.when)}</p><h3>${esc(e.org)}</h3><p class="mxs-sub">${esc(e.role)}</p><p class="mxs-sub mxs-where">${esc(e.where)}</p></div></header>
-    ${ABOUT[e.id] ? `<p class="mxs-about">${esc(ABOUT[e.id])}</p>` : ''}
+    <header class="mxs-head">${logoOf(e)}<div><p class="mx-mono">${esc(e.when)}</p><h3>${esc(e.org)}</h3><p class="mxs-sub">${esc(e.role)}</p><p class="mxs-sub mxs-where"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg>${esc(e.where)}</p></div></header>
+    ${ABOUT[e.id] ? `<p class="mxs-about" style="--tint:${TINT[e.id]}">${esc(ABOUT[e.id])}</p>` : ''}
     ${e.photos.length ? `<div class="mxs-pics">${e.photos.map((s) => `<img src="${mid(s)}" alt="" loading="lazy" decoding="async" />`).join('')}</div>` : ''}
     <p class="mxs-lead">${esc(a)}</p>
     ${b ? `<p class="mxs-text">${esc(b)}</p>` : ''}
@@ -159,11 +159,10 @@ const html = `<!-- mx:start -->
 
       <section class="mx-panel" id="mx-p-words" role="tabpanel" aria-labelledby="mx-tab-words" data-tab="words">
         <h2 class="mx-ph">Kind words</h2>
-        <p class="mx-intro">From managers, mentors and teammates. Swipe left for the next, right to go back.</p>
-        <div class="mx-deck">
-          ${P.recs.map(([n, o, q], i) => `<figure class="mx-note" data-i="${i}"><blockquote>${esc(q)}</blockquote><figcaption><span class="mx-av" aria-hidden="true">${initials(n)}</span><span><b>${esc(n)}</b><span class="mx-mono">${esc(o)}</span></span></figcaption></figure>`).join('\n          ')}
+        <p class="mx-intro">From managers, mentors and teammates. Tap a name to read their note.</p>
+        <div class="mx-letters">
+          ${P.recs.map(([n, o, q]) => `<details class="mx-letter"><summary><span class="mx-av" aria-hidden="true">${initials(n)}</span><span><b>${esc(n)}</b><small>${esc(o)}</small></span>${I.chev}</summary><blockquote>${esc(q)}</blockquote></details>`).join('\n          ')}
         </div>
-        <div class="mx-deck-nav"><span class="mx-dots" aria-hidden="true">${P.recs.map(() => '<i></i>').join('')}</span><span class="mx-mono mx-count" aria-live="polite">1 / ${P.recs.length}</span></div>
       </section>
     </div>
 
@@ -184,7 +183,7 @@ const html = `<!-- mx:start -->
       </div>
     </section>
     <a class="mx-tt" href="eras.html"><span class="mx-tt-i"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1h7v1.2c0 1.6-1.4 2.6-2.6 3.8 1.2 1.2 2.6 2.2 2.6 3.8V11h-7V9.8c0-1.6 1.4-2.6 2.6-3.8C3.9 4.8 2.5 3.8 2.5 2.2Z" fill="currentColor"/></svg></span><span>Step into the time machine</span></a>
-    <p class="mx-psst"><span class="mx-psst-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V15H4ZM2 17h20l-1 2H3Z" fill="currentColor"/></svg></span><span><b>Psst.</b> This page has another side to it, a place you can wander around in. It only opens on a computer.</span></p>
+    <p class="mx-psst"><span class="mx-psst-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V15H4ZM2 17h20l-1 2H3Z" fill="currentColor"/></svg></span><span><b>Psst.</b> Come back on a laptop or desktop. There’s a little surprise waiting.</span></p>
     <p class="mx-foot mx-mono">© 2026 Ajay Sommi</p>
 
     <nav class="mx-tabs" id="mx-tabs" aria-label="Sections" role="tablist">
