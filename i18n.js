@@ -445,7 +445,10 @@
     var p = buildPicker();
     p.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
     card.appendChild(p);
-    card.addEventListener('click', function (e) { if (e.target === card) card.remove(); });
+    // a tap on the backdrop closes it (not a drag that only ends there)
+    var fromBackdrop = false;
+    card.addEventListener('pointerdown', function (e) { fromBackdrop = e.target === card; });
+    card.addEventListener('click', function (e) { if (e.target === card && fromBackdrop) card.remove(); });
     document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { card.remove(); document.removeEventListener('keydown', esc); } });
     document.body.appendChild(card);
     var on = p.querySelector('[aria-pressed="true"]') || p.querySelector('button');

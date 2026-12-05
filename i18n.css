@@ -51,6 +51,19 @@
 .lang-pick.out { animation: none; opacity: 0 !important; pointer-events: none; transition: opacity .3s ease; }
 @keyframes lang-pick-in { from { opacity: 0; translate: -50% 8px; } to { opacity: 1; translate: -50% 0; } }
 
+/* Nothing on the loading screen, its picker or the card is text to select or
+   drag: a click-and-drag there would light it up in the selection orange. The
+   page underneath can't be selected while it loads either, and while the
+   screen waits for a choice it keeps the clicks, so none reach the hidden page. */
+.page-loader, .page-loader *, .lang-pick, .lang-float {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+html.is-loading body { -webkit-user-select: none; user-select: none; }
+html.lang-hold .page-loader { pointer-events: auto; }
+
 /* "Choose a language", in each of the picker's languages in turn */
 .lang-ask { display: grid; margin: 0; color: color-mix(in oklab, var(--ink) 62%, transparent); font-size: 12.5px; font-weight: 600; letter-spacing: .02em; }
 .lang-ask span { grid-area: 1 / 1; justify-self: center; opacity: 0; animation: lang-ask 9.6s linear calc(var(--i) * 1.6s) infinite; }
