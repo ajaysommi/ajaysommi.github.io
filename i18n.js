@@ -21,8 +21,8 @@
    On a page with the loading screen, the screen offers the languages, with
    hellos in many more scattered across it. The first visit waits there for
    a choice; after that the choice is remembered (?lang=pick asks again).
-   Later, the globe in the controls (and Language in the town's menu) opens a
-   small card with the same choices.
+   A refresh asks again. Later, Language in Sommiville's menu (or the globe
+   on the other pages) opens a small card with the same choices.
    ========================================================================== */
 (function () {
   'use strict';
@@ -43,7 +43,7 @@
     'Salut', 'Jambo', 'Sawubona', 'Kia ora', 'Aloha', 'Selam', 'Cześć', 'Szia', 'Hallå', 'నమస్కారం',
     'வணக்கம்', 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ', 'নমস্কার', 'Mabuhay', 'Sveiki', 'Tere', 'Dia dhuit', 'Salve', 'Dobrý den',
     'Здравейте', 'Բարեւ', 'გამარჯობა', 'Habari', 'Sannu', 'Moïen', 'Hei', 'Labas', 'Bok', 'Kumusta'];
-  var VERSION = '1';
+  var VERSION = '2';
   var STORE = 'site-lang';
   var SVGNS = 'http://www.w3.org/2000/svg';
   var root = document.documentElement;
@@ -56,7 +56,12 @@
   try { saved = localStorage.getItem(STORE); } catch (e) {}
   if (!known(saved)) saved = null;
   var asked = params.get('lang');
-  var forcePick = asked === 'pick';
+  // A refresh asks again, with the current choice marked (one tap carries on).
+  // The reload that follows a choice made in the card doesn't count.
+  var JUST = 'site-lang-chose', chose = false, refreshed = false;
+  try { chose = sessionStorage.getItem(JUST) === '1'; sessionStorage.removeItem(JUST); } catch (e) {}
+  try { refreshed = performance.getEntriesByType('navigation')[0].type === 'reload'; } catch (e) {}
+  var forcePick = asked === 'pick' || (refreshed && !chose && !known(asked));
   var lang = known(asked) ? asked : (saved || 'en');
 
   /* ---------------------------------------------------------------- the engine */
@@ -309,7 +314,7 @@
   var picker = null;
   var save = function (code) { if (known(asked) && !forcePick) return; try { localStorage.setItem(STORE, code); } catch (e) {} };
   var reload = function (code) {
-    try { localStorage.setItem(STORE, code); } catch (e) {}
+    try { localStorage.setItem(STORE, code); sessionStorage.setItem(JUST, '1'); } catch (e) {}
     var u = new URL(location.href); u.searchParams.delete('lang');
     location.replace(u.href);
   };
@@ -342,16 +347,16 @@
     // picker runs nearly edge to edge, in two rows)
     var top = 50 - (phone ? 90 : 130) / vh * 100, bottom = 50 + (phone ? 250 : 180) / vh * 100;
     var side = phone ? 50 : Math.max(24, 340 / vw * 100);
-    var want = phone ? 18 : 34, spots = [], tries = 0;
+    var want = phone ? 10 : 20, spots = [], tries = 0;
     var pool = HELLOS.slice().sort(function () { return Math.random() - .5; });
     while (spots.length < want && tries++ < 4000) {
       var word = pool[spots.length % pool.length];
-      var size = phone ? .8 + Math.random() * .5 : .85 + Math.random() * .8;
+      var size = phone ? .75 + Math.random() * .3 : .8 + Math.random() * .5;
       // about half the word's width, as a share of the screen, so none runs off an edge
       var half = (Array.from(word).length * 15 * size * .34 + 10) / vw * 100;
       var x = half + Math.random() * (100 - 2 * half), y = 5 + Math.random() * 90;
       if (Math.abs(x - 50) < side && y > top && y < bottom) continue;
-      if (spots.some(function (s) { return Math.hypot((s[0] - x) * (phone ? .6 : 1.6), s[1] - y) < (phone ? 11 : 13); })) continue;
+      if (spots.some(function (s) { return Math.hypot((s[0] - x) * (phone ? .6 : 1.6), s[1] - y) < (phone ? 14 : 17); })) continue;
       spots.push([x, y, word, size]);
     }
     spots.forEach(function (s, i) {
@@ -359,7 +364,7 @@
       inner.textContent = s[2];
       w.appendChild(inner);
       w.style.cssText = '--x:' + s[0].toFixed(1) + '%;--y:' + s[1].toFixed(1) + '%;--r:' + (Math.random() * 12 - 6).toFixed(1) +
-        'deg;--s:' + s[3].toFixed(2) + ';--o:' + (.38 + Math.random() * .42).toFixed(2) +
+        'deg;--s:' + s[3].toFixed(2) + ';--o:' + (.16 + Math.random() * .14).toFixed(2) +
         ';--d:' + Math.round(120 + i * (phone ? 70 : 45)) + 'ms;--f:' + (4.5 + Math.random() * 3).toFixed(1) + 's;--k:' + (i % 4);
       box.appendChild(w);
     });
@@ -430,11 +435,14 @@
     if (on) on.focus();
   };
   bodyReady.then(function () {
+    // Sommiville keeps it in its menus (the street's bar, and the sheet on
+    // phones); the other pages get a globe beside the theme button.
+    var town = !!document.getElementById('town');
     var theme = document.getElementById('themeBtn');
-    if (theme && !document.getElementById('langBtn')) {
+    if (theme && !town && !document.getElementById('langBtn')) {
       var b = document.createElement('button');
       b.className = 'icon-btn lang-btn'; b.id = 'langBtn'; b.type = 'button';
-      b.setAttribute('aria-label', 'Language'); b.title = 'Language';
+      b.setAttribute('aria-label', 'Choose a language'); b.title = 'Choose a language';
       b.innerHTML = GLOBE;
       b.addEventListener('click', askAgain);
       theme.parentNode.insertBefore(b, theme.nextSibling);
@@ -446,6 +454,19 @@
       item.innerHTML = '<span class="tw-sh" aria-hidden="true">' + GLOBE.replace(/width="17" height="17" /, '') + '</span>Language';
       item.addEventListener('click', askAgain);
       menu.appendChild(item);
+    }
+    var sheet = document.getElementById('mobileSheet');
+    if (town && sheet && !sheet.querySelector('.lang-sheet')) {
+      var row = document.createElement('a');
+      row.href = '#'; row.className = 'lang-sheet'; row.setAttribute('role', 'button');
+      row.innerHTML = 'Language<span aria-hidden="true">' + GLOBE.replace(/width="17" height="17"/, 'width="15" height="15"') + '</span>';
+      row.addEventListener('click', function (e) {
+        e.preventDefault();
+        var toggle = document.getElementById('navToggle');
+        if (sheet.classList.contains('is-open') && toggle) toggle.click();   // the sheet closes as usual
+        askAgain();
+      });
+      sheet.insertBefore(row, sheet.querySelector('.sheet-cta'));
     }
   });
 

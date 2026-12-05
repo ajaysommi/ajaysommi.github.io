@@ -3,8 +3,8 @@
    and the little globe that asks again (see i18n.js). An experiment.
    ========================================================================== */
 
-/* Hellos in many languages, scattered over the loading screen around the
-   mark. Each sets down with a small rise and then drifts on its own slow
+/* Hellos in many languages, scattered faintly over the loading screen around
+   the mark. Each sets down with a small rise and then drifts on its own slow
    breath; only opacity and transforms move, so the compositor runs them. */
 /* (as tall as the screen you can see: on phones the paper runs on below it) */
 .lang-hellos { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; z-index: 0; overflow: hidden; pointer-events: none; }
@@ -15,8 +15,9 @@
   translate: -50% -50%;
   rotate: var(--r);
   opacity: var(--o);
-  color: var(--hc, var(--ink));
-  font: 700 calc(15px * var(--s)) / 1 Nunito, var(--font-sans, system-ui), system-ui, sans-serif;
+  /* the paint colours, washed halfway back toward the ink so they stay quiet */
+  color: color-mix(in oklab, var(--hc, var(--ink)) 55%, var(--ink));
+  font: 600 calc(15px * var(--s)) / 1 Nunito, var(--font-sans, system-ui), system-ui, sans-serif;
   white-space: nowrap;
   letter-spacing: .01em;
 }
