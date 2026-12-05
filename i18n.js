@@ -19,10 +19,11 @@
    nothing: none of this runs unless another language is chosen.
 
    On a page with the loading screen, the screen offers the languages, with
-   hellos in many more scattered across it. The first visit waits there for
-   a choice; after that the choice is remembered (?lang=pick asks again).
-   A refresh asks again. Later, Language in Sommiville's menu (or the globe
-   on the other pages) opens a small card with the same choices.
+   faint hellos in many more surfacing behind it. The first visit waits there
+   for a choice; after that the choice is remembered (?lang=pick asks again).
+   A refresh asks again, with nothing marked. Phones skip all of that. Later,
+   Language in Sommiville's menu (or the globe on the other pages) opens a
+   small card with the same choices.
    ========================================================================== */
 (function () {
   'use strict';
@@ -43,7 +44,7 @@
     'Salut', 'Jambo', 'Sawubona', 'Kia ora', 'Aloha', 'Selam', 'Cześć', 'Szia', 'Hallå', 'నమస్కారం',
     'வணக்கம்', 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ', 'নমস্কার', 'Mabuhay', 'Sveiki', 'Tere', 'Dia dhuit', 'Salve', 'Dobrý den',
     'Здравейте', 'Բարեւ', 'გამარჯობა', 'Habari', 'Sannu', 'Moïen', 'Hei', 'Labas', 'Bok', 'Kumusta'];
-  var VERSION = '2';
+  var VERSION = '3';
   var STORE = 'site-lang';
   var SVGNS = 'http://www.w3.org/2000/svg';
   var root = document.documentElement;
@@ -56,12 +57,15 @@
   try { saved = localStorage.getItem(STORE); } catch (e) {}
   if (!known(saved)) saved = null;
   var asked = params.get('lang');
-  // A refresh asks again, with the current choice marked (one tap carries on).
+  // A refresh asks again, fresh, with nothing marked.
   // The reload that follows a choice made in the card doesn't count.
   var JUST = 'site-lang-chose', chose = false, refreshed = false;
   try { chose = sessionStorage.getItem(JUST) === '1'; sessionStorage.removeItem(JUST); } catch (e) {}
   try { refreshed = performance.getEntriesByType('navigation')[0].type === 'reload'; } catch (e) {}
-  var forcePick = asked === 'pick' || (refreshed && !chose && !known(asked));
+  // Phones (and phones on their side) never get the loading-screen picker:
+  // they keep the language from before, or English, and change it in the menu.
+  var small = matchMedia('(max-width: 719px), (hover: none) and (pointer: coarse) and (max-height: 520px)').matches;
+  var forcePick = !small && (asked === 'pick' || (refreshed && !chose && !known(asked)));
   var lang = known(asked) ? asked : (saved || 'en');
 
   /* ---------------------------------------------------------------- the engine */
@@ -336,38 +340,48 @@
     root.classList.add('lang-chosen');
     within(apply(code), 3000).then(done, done);
   };
+  // A few hellos at a time, never a crowd: each one surfaces somewhere on the
+  // paper, lingers, sinks away, and comes back elsewhere as another language.
+  // Five take turns, two seconds apart, so two or three show at once, most of
+  // them only half there. On Sommiville they sit under the painted hills.
   var hellos = function () {
     var box = document.createElement('div');
     box.className = 'lang-hellos';
     box.setAttribute('aria-hidden', 'true');
     box.setAttribute('data-i18n-skip', '');
-    var phone = matchMedia('(max-width: 719px)').matches;
     var vw = window.innerWidth || 1024, vh = window.innerHeight || 800;
-    // the middle band holds the mark, the bar and the picker (on phones the
-    // picker runs nearly edge to edge, in two rows)
-    var top = 50 - (phone ? 90 : 130) / vh * 100, bottom = 50 + (phone ? 250 : 180) / vh * 100;
-    var side = phone ? 50 : Math.max(24, 340 / vw * 100);
-    var want = phone ? 10 : 20, spots = [], tries = 0;
-    var pool = HELLOS.slice().sort(function () { return Math.random() - .5; });
-    while (spots.length < want && tries++ < 4000) {
-      var word = pool[spots.length % pool.length];
-      var size = phone ? .75 + Math.random() * .3 : .8 + Math.random() * .5;
+    // the middle band holds the mark, the bar and the picker
+    var top = 50 - 150 / vh * 100, bottom = 50 + 200 / vh * 100;
+    var side = Math.max(22, 330 / vw * 100);
+    var pool = HELLOS.slice().sort(function () { return Math.random() - .5; }), next = 0;
+    var slots = [];
+    var place = function (slot) {
+      var word = pool[next++ % pool.length];
+      var size = 1.1 + Math.random() * .9;
       // about half the word's width, as a share of the screen, so none runs off an edge
-      var half = (Array.from(word).length * 15 * size * .34 + 10) / vw * 100;
-      var x = half + Math.random() * (100 - 2 * half), y = 5 + Math.random() * 90;
-      if (Math.abs(x - 50) < side && y > top && y < bottom) continue;
-      if (spots.some(function (s) { return Math.hypot((s[0] - x) * (phone ? .6 : 1.6), s[1] - y) < (phone ? 14 : 17); })) continue;
-      spots.push([x, y, word, size]);
+      var half = (Array.from(word).length * 15 * size * .3 + 12) / vw * 100;
+      for (var tries = 0; tries < 300; tries++) {
+        var x = half + Math.random() * (100 - 2 * half), y = 7 + Math.random() * 86;
+        if (Math.abs(x - 50) < side + half * .6 && y > top && y < bottom) continue;
+        // well clear of where the others are now
+        if (slots.some(function (o) { return o !== slot && o.x != null && Math.hypot((o.x - x) * 1.5, o.y - y) < 26; })) continue;
+        break;
+      }
+      slot.x = x; slot.y = y;
+      slot.word.textContent = word;
+      slot.el.style.cssText = '--x:' + x.toFixed(1) + '%;--y:' + y.toFixed(1) + '%;--s:' + size.toFixed(2) +
+        ';--r:' + (Math.random() * 6 - 3).toFixed(1) + 'deg;--o:' + (.13 + Math.random() * .07).toFixed(2) + ';--d:' + slot.d + 's';
+    };
+    for (var i = 0; i < 5; i++) {
+      var el = document.createElement('span'), word = document.createElement('i');
+      el.appendChild(word);
+      box.appendChild(el);
+      var slot = { el: el, word: word, d: (.3 + i * 2).toFixed(1) };
+      slots.push(slot);
+      place(slot);
+      // while it's out of sight, it moves on (and becomes someone else's hello)
+      word.addEventListener('animationiteration', place.bind(null, slot));
     }
-    spots.forEach(function (s, i) {
-      var w = document.createElement('span'), inner = document.createElement('i');
-      inner.textContent = s[2];
-      w.appendChild(inner);
-      w.style.cssText = '--x:' + s[0].toFixed(1) + '%;--y:' + s[1].toFixed(1) + '%;--r:' + (Math.random() * 12 - 6).toFixed(1) +
-        'deg;--s:' + s[3].toFixed(2) + ';--o:' + (.16 + Math.random() * .14).toFixed(2) +
-        ';--d:' + Math.round(120 + i * (phone ? 70 : 45)) + 'ms;--f:' + (4.5 + Math.random() * 3).toFixed(1) + 's;--k:' + (i % 4);
-      box.appendChild(w);
-    });
     return box;
   };
   var buildPicker = function () {
@@ -386,18 +400,21 @@
     LANGS.forEach(function (l) {
       var b = document.createElement('button');
       b.type = 'button'; b.dataset.lang = l[0]; b.lang = l[0]; b.textContent = l[1];
-      // marked once there is a choice to show (not on a first visit)
-      b.setAttribute('aria-pressed', String(l[0] === lang && (!holding || !!saved)));
+      // nothing marked on the loading screen: every visit starts fresh
+      // (the card in the menus marks the current one)
+      b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', function () { choose(l[0]); });
       list.appendChild(b);
     });
     p.appendChild(list);
     return p;
   };
-  if (loader && root.classList.contains('is-loading') && !(document.documentElement.dataset.motion === 'reduced' && !forcePick && saved)) {
+  if (loader && !small && root.classList.contains('is-loading') && !(document.documentElement.dataset.motion === 'reduced' && !forcePick && saved)) {
     holding = forcePick || (!saved && !known(asked));
     if (holding) root.classList.add('lang-hold');
-    loader.appendChild(hellos());
+    // under the painted hills where there are some (they come in after, on top)
+    var paper = loader.querySelector('.loader-paper');
+    if (paper) paper.insertBefore(hellos(), paper.firstChild); else loader.appendChild(hellos());
     picker = buildPicker();
     loader.parentNode.insertBefore(picker, loader.nextSibling);
     // the picker goes as the loading screen does
