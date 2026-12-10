@@ -18,12 +18,13 @@
    recommendations, which stay in the words they were written. English costs
    nothing: none of this runs unless another language is chosen.
 
-   On a page with the loading screen, the screen offers the languages, with
-   faint hellos in many more surfacing behind it. The first visit waits there
-   for a choice; after that the choice is remembered (?lang=pick asks again).
-   A refresh asks again, with nothing marked. Phones skip all of that. Later,
-   Language in Sommiville's menu (or the globe on the other pages) opens a
-   small card with the same choices.
+   On a page with the loading screen, a first visit (or a refresh) waits on
+   the mark alone, with a greeting drawn in under it, language after
+   language, and the choices below. Once one is picked they go, and the bar,
+   the smile and the flight to the corner run as they always have. After that
+   the choice is remembered (?lang=pick asks again). Phones skip all of that.
+   Later, Language in Sommiville's menu (or the globe on the other pages)
+   opens a small card with the same choices.
    ========================================================================== */
 (function () {
   'use strict';
@@ -38,12 +39,6 @@
   // what the picker says, in each of its languages, one after another
   var ASK = ['Choose a language', 'Elige un idioma', 'Choisissez une langue', 'Sprache wählen',
     'भाषा चुनें', '选择语言'];
-  // and the hellos scattered around it, in many more
-  var HELLOS = ['Hello', 'Hola', 'Bonjour', 'Hallo', 'Ciao', 'Olá', 'नमस्ते', 'こんにちは', '你好', '안녕하세요',
-    'Привет', 'مرحبا', 'שלום', 'Merhaba', 'Γεια σου', 'Xin chào', 'สวัสดี', 'Halo', 'Hej', 'Ahoj',
-    'Salut', 'Jambo', 'Sawubona', 'Kia ora', 'Aloha', 'Selam', 'Cześć', 'Szia', 'Hallå', 'నమస్కారం',
-    'வணக்கம்', 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ', 'নমস্কার', 'Mabuhay', 'Sveiki', 'Tere', 'Dia dhuit', 'Salve', 'Dobrý den',
-    'Здравейте', 'Բարեւ', 'გამარჯობა', 'Habari', 'Sannu', 'Moïen', 'Hei', 'Labas', 'Bok', 'Kumusta'];
   var VERSION = '3';
   var STORE = 'site-lang';
   var SVGNS = 'http://www.w3.org/2000/svg';
@@ -322,67 +317,132 @@
     var u = new URL(location.href); u.searchParams.delete('lang');
     location.replace(u.href);
   };
+  var greeting = null, released = false;
+  var fadeOut = function (node, ms) {
+    if (!node) return;
+    var gone = function () { node.remove(); };
+    if (typeof node.animate !== 'function') { gone(); return; }
+    var a = node.animate([{ opacity: getComputedStyle(node).opacity }, { opacity: 0 }], { duration: ms, easing: 'ease', fill: 'forwards' });
+    a.onfinish = gone; setTimeout(gone, ms + 200);
+  };
   var choose = function (code) {
     if (!known(code)) return;
     var card = document.querySelector('.lang-float');
     if (card && code === lang) { card.remove(); return; }
+    if (holding && released) return;
     // after the loading screen, a change starts the page over in the new language
     if (!loader || !loader.isConnected || loader.classList.contains('is-flying') || (applied && applied !== code) || (lang !== 'en' && code === 'en' && applied)) {
       reload(code); return;
     }
     lang = code; save(code);
     if (picker) picker.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === code)); });
-    var done = function () {
-      holding = false; root.classList.remove('lang-hold');
-      if (forcePick && history.replaceState) { var u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(history.state, '', u.href); }
-      gateDone();
-    };
     root.classList.add('lang-chosen');
-    within(apply(code), 3000).then(done, done);
+    if (forcePick && history.replaceState) { var u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(history.state, '', u.href); }
+    var translated = within(apply(code), 3000);
+    if (!holding) { translated.then(gateDone, gateDone); return; }
+    // The picker and the greeting go; then the bar comes up and fills, as it
+    // always has, and the loading screen carries on from there (script.js
+    // waits on the gate: the bar, then the smile and the flight to the corner).
+    released = true;
+    if (picker) { picker.style.pointerEvents = 'none'; fadeOut(picker, 320); }
+    if (greeting) { greeting.stop(); fadeOut(greeting.el, 320); }
+    setTimeout(function () {
+      holding = false; root.classList.remove('lang-hold');
+      var line = loader.querySelector('.m-load-line');
+      var still = matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.motion === 'reduced';
+      var filled = new Promise(function (r) {
+        if (!line || still) { r(); return; }
+        if (typeof line.animate === 'function') line.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+        line.addEventListener('animationend', function (e) { if (e.target === line) r(); });
+        setTimeout(r, 1900);
+      });
+      Promise.all([translated, filled]).then(gateDone, gateDone);
+    }, 340);
   };
-  // A few hellos at a time, never a crowd: each one surfaces somewhere on the
-  // paper, lingers, sinks away, and comes back elsewhere as another language.
-  // Five take turns, two seconds apart, so two or three show at once, most of
-  // them only half there. On Sommiville they sit under the painted hills.
-  var hellos = function () {
-    var box = document.createElement('div');
-    box.className = 'lang-hellos';
+
+  /* The greeting under the mark while the loading screen waits for a choice.
+     A word is drawn in a letter at a time, its outline traced like a pen going
+     round it, and the ink is laid in behind the pen with the same brush as the
+     painted hills (in the same pigments as the bar). It rests, lifts away, and
+     the next one is drawn: howdy, then hola, salut, hallo... and greetings on
+     the second time round. The picker's own line follows along in the same
+     language. */
+  var GREET = [['en', 'Howdy'], ['es', 'Hola'], ['fr', 'Salut'], ['de', 'Hallo'], ['hi', 'नमस्ते'], ['zh', '你好'],
+    ['en', 'Greetings'], ['es', 'Saludos'], ['fr', 'Bonjour'], ['de', 'Guten Tag'], ['hi', 'नमस्कार'], ['zh', '您好']];
+  // letters as they're written: a Devanagari consonant with a virama joins the next
+  var letters = function (word) {
+    var out = [];
+    var parts = typeof Intl !== 'undefined' && Intl.Segmenter
+      ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(word), function (s) { return s.segment; })
+      : Array.from(word);
+    parts.forEach(function (p) {
+      var last = out[out.length - 1];
+      if (last && /्$/.test(last)) out[out.length - 1] = last + p; else out.push(p);
+    });
+    return out;
+  };
+  var greeter = function () {
+    var box = document.createElement('span');
+    box.className = 'lang-greet';
     box.setAttribute('aria-hidden', 'true');
     box.setAttribute('data-i18n-skip', '');
-    var vw = window.innerWidth || 1024, vh = window.innerHeight || 800;
-    // the middle band holds the mark, the bar and the picker
-    var top = 50 - 150 / vh * 100, bottom = 50 + 200 / vh * 100;
-    var side = Math.max(22, 330 / vw * 100);
-    var pool = HELLOS.slice().sort(function () { return Math.random() - .5; }), next = 0;
-    var slots = [];
-    var place = function (slot) {
-      var word = pool[next++ % pool.length];
-      var size = 1.1 + Math.random() * .9;
-      // about half the word's width, as a share of the screen, so none runs off an edge
-      var half = (Array.from(word).length * 15 * size * .3 + 12) / vw * 100;
-      for (var tries = 0; tries < 300; tries++) {
-        var x = half + Math.random() * (100 - 2 * half), y = 7 + Math.random() * 86;
-        if (Math.abs(x - 50) < side + half * .6 && y > top && y < bottom) continue;
-        // well clear of where the others are now
-        if (slots.some(function (o) { return o !== slot && o.x != null && Math.hypot((o.x - x) * 1.5, o.y - y) < 26; })) continue;
-        break;
-      }
-      slot.x = x; slot.y = y;
-      slot.word.textContent = word;
-      slot.el.style.cssText = '--x:' + x.toFixed(1) + '%;--y:' + y.toFixed(1) + '%;--s:' + size.toFixed(2) +
-        ';--r:' + (Math.random() * 6 - 3).toFixed(1) + 'deg;--o:' + (.13 + Math.random() * .07).toFixed(2) + ';--d:' + slot.d + 's';
+    var svgEl = function (tag, attrs, parent) {
+      var n = document.createElementNS(SVGNS, tag);
+      for (var k in attrs) n.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(n);
+      return n;
     };
-    for (var i = 0; i < 5; i++) {
-      var el = document.createElement('span'), word = document.createElement('i');
-      el.appendChild(word);
-      box.appendChild(el);
-      var slot = { el: el, word: word, d: (.3 + i * 2).toFixed(1) };
-      slots.push(slot);
-      place(slot);
-      // while it's out of sight, it moves on (and becomes someone else's hello)
-      word.addEventListener('animationiteration', place.bind(null, slot));
-    }
-    return box;
+    var ink = svgEl('svg', { class: 'lg-ink' }, box), pen = svgEl('svg', { class: 'lg-pen' }, box);
+    var defs = svgEl('defs', {}, pen);
+    var grad = svgEl('linearGradient', { id: 'lang-greet-ink', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, y2: 0 }, defs);
+    [0, 1, 2].forEach(function (i) { svgEl('stop', { offset: i / 2, style: 'stop-color: var(--stroke-' + i + ', var(--ink))' }, grad); });
+    var SIZE = 40, H = 66, BASE = 45, PAD = 8;
+    var n = 0, timer = 0, stopped = false;
+    var ask = function (code) {
+      if (!picker) return;
+      picker.querySelectorAll('.lang-ask span').forEach(function (s) { s.classList.toggle('on', s.lang === code); });
+    };
+    var draw = function () {
+      if (stopped) return;
+      var g = GREET[n++ % GREET.length];
+      while (ink.lastChild) ink.lastChild.remove();
+      [].slice.call(pen.children).forEach(function (c) { if (c !== defs) c.remove(); });
+      box.classList.remove('is-out');
+      var parts = letters(g[1]);
+      var traced = parts.map(function (p) {
+        var t = svgEl('text', { y: BASE, 'font-size': SIZE }, pen);
+        t.textContent = p;
+        return t;
+      });
+      var x = PAD, at = traced.map(function (t) { var here = x; x += t.getComputedTextLength() || SIZE * .6; return here; });
+      var W = x + PAD;
+      var step = Math.min(170, 1000 / parts.length), TRACE = 950;
+      traced.forEach(function (t, i) {
+        t.setAttribute('x', at[i].toFixed(1));
+        t.style.animationDelay = Math.round(i * step) + 'ms';
+        var fill = svgEl('text', { x: at[i].toFixed(1), y: BASE, 'font-size': SIZE }, ink);
+        fill.textContent = parts[i];
+      });
+      [ink, pen].forEach(function (s) { s.setAttribute('viewBox', '0 0 ' + W.toFixed(1) + ' ' + H); s.setAttribute('width', W.toFixed(1)); s.setAttribute('height', H); });
+      grad.setAttribute('x2', W.toFixed(1));
+      var drawn = Math.round((parts.length - 1) * step + TRACE);
+      box.style.setProperty('--lay', Math.max(900, drawn - 150) + 'ms');
+      box.style.width = W.toFixed(1) + 'px';
+      // restart the ink's brush for this word
+      ink.classList.remove('is-laying'); void ink.getBoundingClientRect(); ink.classList.add('is-laying');
+      ask(g[0]);
+      timer = setTimeout(function () {
+        box.classList.add('is-out');
+        timer = setTimeout(draw, 520);
+      }, drawn + 1500);
+    };
+    var start = function () {
+      if (stopped) return;
+      var nunito = document.fonts && document.fonts.load ? document.fonts.load('800 40px Nunito').catch(function () {}) : Promise.resolve();
+      // the mark assembles first; then the first word, once its letters can be measured
+      Promise.all([within(nunito, 1500), new Promise(function (r) { setTimeout(r, 950); })]).then(draw);
+    };
+    return { el: box, start: start, stop: function () { stopped = true; clearTimeout(timer); } };
   };
   var buildPicker = function () {
     var p = document.createElement('div');
@@ -409,28 +469,31 @@
     p.appendChild(list);
     return p;
   };
-  if (loader && !small && root.classList.contains('is-loading') && !(document.documentElement.dataset.motion === 'reduced' && !forcePick && saved)) {
-    holding = forcePick || (!saved && !known(asked));
-    if (holding) root.classList.add('lang-hold');
-    // under the painted hills where there are some (they come in after, on top)
-    var paper = loader.querySelector('.loader-paper');
-    if (paper) paper.insertBefore(hellos(), paper.firstChild); else loader.appendChild(hellos());
+  // A first visit (or a refresh) waits on the mark, the greeting and the
+  // picker. Otherwise the loading screen runs as it always has, in the
+  // language from before.
+  if (loader && !small && root.classList.contains('is-loading') && (forcePick || (!saved && !known(asked)))) {
+    holding = true;
+    root.classList.add('lang-hold');
     picker = buildPicker();
+    picker.classList.add('in-step');
     loader.parentNode.insertBefore(picker, loader.nextSibling);
-    // the picker goes as the loading screen does
-    // (or with the page itself, where reduced motion skips the smile and the flight)
+    greeting = greeter();
+    (loader.querySelector('.m-load-bar') || loader).appendChild(greeting.el);
+    greeting.start();
+    // (and if the loading screen ever goes some other way, they go with it)
     var goes = new MutationObserver(function () {
       if (loader.classList.contains('is-smiling') || loader.classList.contains('is-flying') || !loader.isConnected ||
           !root.classList.contains('is-loading')) {
-        var gone = picker;
-        gone.classList.add('out');
-        setTimeout(function () { gone.remove(); }, 600);
+        if (picker && picker.isConnected) fadeOut(picker, 300);
+        if (greeting) { greeting.stop(); if (greeting.el.isConnected) fadeOut(greeting.el, 300); }
         goes.disconnect();
       }
     });
     goes.observe(loader, { attributes: true, attributeFilter: ['class'] });
     goes.observe(root, { attributes: true, attributeFilter: ['class'] });
-    if (!holding) within(apply(lang), 2500).then(gateDone, gateDone);
+  } else if (loader && root.classList.contains('is-loading')) {
+    within(apply(lang), 2500).then(gateDone, gateDone);
   } else {
     apply(lang).then(gateDone, gateDone);
   }
