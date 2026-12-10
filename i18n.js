@@ -20,10 +20,10 @@
 
    On Sommiville, a first visit (or a refresh) waits on the mark alone, with
    a greeting painted on under it, language after language, and the choices
-   brushed on below. Once one is picked they go, and the bar, the smile and
+   dabbed on below. Once one is picked they go, and the bar, the smile and
    the flight to the corner run as they always have. After that the choice
    is remembered (?lang=pick asks again), and Language in Sommiville's menu
-   opens a card with the same choices. The classic site and the other pages
+   opens a small window to change it. The classic site and the other pages
    never ask: they load as they always did, in the language chosen there.
    Phones are left exactly as before.
    ========================================================================== */
@@ -364,12 +364,11 @@
   };
 
   /* The greeting: a word painted on under the mark while the loading screen
-     waits for a choice (and at the head of the card in Sommiville's menu).
-     A brush goes through it a letter at a time, left to right, its bristles
-     leading, in the bar's paint (its pigments, on the same linen). The word
-     rests, is rubbed out with an eraser, and the next one is painted: howdy,
-     then hola, salut, hallo... and greetings on the second time round. The
-     picker's line follows along in the same language. */
+     waits for a choice. A brush works through it a letter at a time, in the
+     bar's paint (its pigments, on the same linen). The word rests, an eraser
+     rubs it out from the end back to the start, and the next one is painted:
+     howdy, then hola, salut, hallo... and greetings on the second time round.
+     The picker's line follows along in the same language. */
   var GREET = [['en', 'Howdy'], ['es', 'Hola'], ['fr', 'Salut'], ['de', 'Hallo'], ['hi', 'नमस्ते'], ['zh', '你好'],
     ['en', 'Greetings'], ['es', 'Saludos'], ['fr', 'Bonjour'], ['de', 'Guten Tag'], ['hi', 'नमस्कार'], ['zh', '您好']];
   // letters as they're written: a Devanagari consonant with a virama joins the next
@@ -384,42 +383,100 @@
     });
     return out;
   };
+  var NS = 'http://www.w3.org/2000/svg';
+  var svgEl = function (tag, attrs) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  };
   var greeter = function (onWord) {
     var box = document.createElement('span');
     box.className = 'lang-greet';
     box.setAttribute('aria-hidden', 'true');
     box.setAttribute('data-i18n-skip', '');
-    var word = document.createElement('span');
-    box.appendChild(word);
-    var n = 0, timer = 0, stopped = false;
-    var BRUSH = 460, ERASE = 760;
+    var n = 0, timer = 0, stopped = false, word = null;
+    var SIZE = 40, H = 66, BASE = 45, PAD = 10, BRUSH = 620, ERASE = 900;
+    // the linen the bar's paint sits on, if the painted loader has laid it out
+    var linen = function () {
+      var host = box.closest('.page-loader') || document.documentElement;
+      var m = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(getComputedStyle(host).getPropertyValue('--paint-linen') || '');
+      return m ? m[1] : null;
+    };
     var paint = function () {
       if (stopped) return;
-      var g = GREET[n++ % GREET.length];
+      var g = GREET[n++ % GREET.length], id = 'lg' + n;
+      if (word) word.remove();
+      word = document.createElement('span');
       word.className = 'lg-word';
-      word.textContent = '';
-      word.lang = g[0];
-      var parts = letters(g[1]);
-      var step = Math.min(150, 880 / parts.length), at = 0, last = 0;
-      var spans = parts.map(function (p) {
-        var l = document.createElement('span');
-        l.className = 'lg-l';
-        l.textContent = p;
-        // a hand's pace: not quite even
-        last = at;
-        l.style.animationDelay = Math.round(at) + 'ms';
-        at += step * (.82 + Math.random() * .36);
-        word.appendChild(l);
-        return l;
+      var svg = svgEl('svg', { class: 'lg-svg', height: H, 'font-size': SIZE, 'font-weight': 800 });
+      svg.setAttribute('lang', g[0]);
+      var defs = svgEl('defs', {});
+      svg.appendChild(defs);
+      word.appendChild(svg);
+      box.appendChild(word);
+      // set out the letters (each its own piece, so each can be painted in turn)
+      var x = PAD, parts = letters(g[1]).map(function (p) {
+        var t = svgEl('text', { x: x, y: BASE });
+        t.textContent = p;
+        svg.appendChild(t);
+        var w = t.getComputedTextLength();
+        var at = x;
+        x += w;
+        t.remove();
+        return { ch: p, x: at, w: w };
       });
-      // one coat across the whole word: each letter shows its own stretch of it
-      var W = word.offsetWidth;
-      spans.forEach(function (l) { l.style.setProperty('--w', W + 'px'); l.style.setProperty('--x', -l.offsetLeft + 'px'); });
+      var W = x + PAD;
+      svg.setAttribute('width', W);
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      // one coat across the word: the bar's pigments, and its linen over them
+      var grad = svgEl('linearGradient', { id: id + 'p', gradientUnits: 'userSpaceOnUse', x1: PAD, y1: 0, x2: W - PAD, y2: 0 });
+      ['--stroke-0', '--stroke-1', '--stroke-2'].forEach(function (v, i) {
+        var s = svgEl('stop', { offset: i / 2 });
+        s.setAttribute('style', 'stop-color: var(' + v + ', var(--ink))');
+        grad.appendChild(s);
+      });
+      defs.appendChild(grad);
+      var cloth = linen();
+      if (cloth) {
+        var pat = svgEl('pattern', { id: id + 'l', patternUnits: 'userSpaceOnUse', width: 192, height: 192 });
+        var img = svgEl('image', { width: 192, height: 192 });
+        img.setAttribute('href', cloth);
+        pat.appendChild(img);
+        defs.appendChild(pat);
+      }
+      // A thick brush runs along each letter's edges, kept inside the letter,
+      // so the paint spreads through its shape the way the letter goes (not
+      // a sweep across it); the last of it settles in at the end.
+      var step = Math.min(170, 900 / parts.length), at = 0, last = 0;
+      parts.forEach(function (p, i) {
+        var clip = svgEl('clipPath', { id: id + 'c' + i });
+        var ct = svgEl('text', { x: p.x, y: BASE });
+        ct.textContent = p.ch;
+        clip.appendChild(ct);
+        defs.appendChild(clip);
+        var grp = svgEl('g', { 'clip-path': 'url(#' + id + 'c' + i + ')' });
+        // long enough to go right round the letter
+        var run = Math.round(2.6 * (p.w + SIZE) + 40);
+        last = at;
+        [id + 'p', cloth ? id + 'l' : null].forEach(function (fill, layer) {
+          if (!fill) return;
+          var t = svgEl('text', { x: p.x, y: BASE, class: 'lg-paint' + (layer ? ' lg-grain' : '') });
+          t.textContent = p.ch;
+          t.style.stroke = t.style.fill = 'url(#' + fill + ')';
+          t.style.strokeDasharray = run + ' ' + (run + 80);
+          t.style.setProperty('--run', run + 12);
+          t.style.animationDelay = Math.round(at) + 'ms, ' + Math.round(at + BRUSH * .8) + 'ms';
+          grp.appendChild(t);
+        });
+        svg.appendChild(grp);
+        // a hand's pace: not quite even
+        at += step * (.82 + Math.random() * .36);
+      });
       if (onWord) onWord(g[0]);
       timer = setTimeout(function () {
         word.classList.add('is-erasing');
-        timer = setTimeout(paint, ERASE + 160);
-      }, last + BRUSH + 1600);
+        timer = setTimeout(paint, ERASE + 180);
+      }, last + BRUSH + 1700);
     };
     return {
       el: box,
@@ -499,34 +556,51 @@
 
   /* ------------------------------------------- changing it later, in the menu */
   var GLOBE = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9S9.4 5.5 12 3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-  // A card on Sommiville's postcard paper with the same choices, the current
-  // one in a fuller stroke, under a greeting painted in the town's pigments.
+  // A small window on Sommiville's postcard paper: the languages in two
+  // columns, the current one in a stroke of paint with a tick.
   // (The page starts over in the one picked.)
   var closeCard = function () {};
+  var TICK = '<svg class="lang-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.6 6.4 12 13 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var askAgain = function () {
     if (document.querySelector('.lang-float')) return;
+    var t = window.SiteI18N ? window.SiteI18N.t : function (s) { return s; };
     var card = document.createElement('div');
     card.className = 'lang-float';
-    var p = buildPicker();
-    p.classList.add('in-step', 'in-card');
-    p.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
-    var greet = greeter(askIn(p));
+    var panel = document.createElement('div');
+    panel.className = 'lang-panel';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'langPanelTitle');
+    panel.setAttribute('data-i18n-skip', '');
     var head = document.createElement('div');
-    head.className = 'lang-card-greet';
-    head.appendChild(greet.el);
-    p.insertBefore(head, p.firstChild);
+    head.className = 'lang-head';
+    var h = document.createElement('h2');
+    h.id = 'langPanelTitle';
+    h.textContent = t('Language');
     var x = document.createElement('button');
     x.type = 'button'; x.className = 'lang-x ui-close';
-    x.setAttribute('aria-label', window.SiteI18N ? window.SiteI18N.t('Close') : 'Close');
-    p.appendChild(x);
-    card.appendChild(p);
+    x.setAttribute('aria-label', t('Close'));
+    head.appendChild(h); head.appendChild(x);
+    panel.appendChild(head);
+    var rows = document.createElement('div');
+    rows.className = 'lang-rows';
+    LANGS.forEach(function (l) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'lang-row'; b.dataset.lang = l[0]; b.lang = l[0];
+      b.setAttribute('aria-pressed', String(l[0] === lang));
+      b.innerHTML = '<span class="lang-sw" aria-hidden="true"></span><span class="lang-label"></span>' + TICK;
+      b.querySelector('.lang-label').textContent = l[1];
+      b.addEventListener('click', function () { choose(l[0]); });
+      rows.appendChild(b);
+    });
+    panel.appendChild(rows);
+    card.appendChild(panel);
     var esc = function (e) { if (e.key === 'Escape') closeCard(); };
     closeCard = function () {
-      greet.stop();
       document.removeEventListener('keydown', esc);
       closeCard = function () {};
       card.classList.add('is-closing');
-      setTimeout(function () { card.remove(); }, 220);
+      setTimeout(function () { card.remove(); }, 200);
     };
     x.addEventListener('click', function () { closeCard(); });
     // a tap on the backdrop closes it (not a drag that only ends there)
@@ -535,8 +609,7 @@
     card.addEventListener('click', function (e) { if (e.target === card && fromBackdrop) closeCard(); });
     document.addEventListener('keydown', esc);
     document.body.appendChild(card);
-    greet.start(220);
-    var on = p.querySelector('[aria-pressed="true"]') || p.querySelector('.lang-list button');
+    var on = rows.querySelector('[aria-pressed="true"]') || rows.querySelector('button');
     if (on) on.focus({ preventScroll: true });
   };
   bodyReady.then(function () {
