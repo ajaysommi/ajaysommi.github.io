@@ -18,13 +18,14 @@
    recommendations, which stay in the words they were written. English costs
    nothing: none of this runs unless another language is chosen.
 
-   On a page with the loading screen, a first visit (or a refresh) waits on
-   the mark alone, with a greeting drawn in under it, language after
-   language, and the choices below. Once one is picked they go, and the bar,
-   the smile and the flight to the corner run as they always have. After that
-   the choice is remembered (?lang=pick asks again). Phones skip all of that.
-   Later, Language in Sommiville's menu (or the globe on the other pages)
-   opens a small card with the same choices.
+   On Sommiville, a first visit (or a refresh) waits on the mark alone, with
+   a greeting painted on under it, language after language, and the choices
+   brushed on below. Once one is picked they go, and the bar, the smile and
+   the flight to the corner run as they always have. After that the choice
+   is remembered (?lang=pick asks again), and Language in Sommiville's menu
+   opens a card with the same choices. The classic site and the other pages
+   never ask: they load as they always did, in the language chosen there.
+   Phones are left exactly as before.
    ========================================================================== */
 (function () {
   'use strict';
@@ -57,11 +58,13 @@
   var JUST = 'site-lang-chose', chose = false, refreshed = false;
   try { chose = sessionStorage.getItem(JUST) === '1'; sessionStorage.removeItem(JUST); } catch (e) {}
   try { refreshed = performance.getEntriesByType('navigation')[0].type === 'reload'; } catch (e) {}
-  // Phones (and phones on their side) never get the loading-screen picker:
-  // they keep the language from before, or English, and change it in the menu.
+  // Only Sommiville asks (the classic site and the other pages load as they
+  // always did, in the language chosen there). Phones, and phones on their
+  // side, are left exactly as before: English, and nothing to choose.
   var small = matchMedia('(max-width: 719px), (hover: none) and (pointer: coarse) and (max-height: 520px)').matches;
-  var forcePick = !small && (asked === 'pick' || (refreshed && !chose && !known(asked)));
-  var lang = known(asked) ? asked : (saved || 'en');
+  var townPage = !root.classList.contains('classic') && !!document.querySelector('#pageLoader .town-paint-paper');
+  var forcePick = townPage && !small && (asked === 'pick' || (refreshed && !chose && !known(asked)));
+  var lang = known(asked) ? asked : small ? 'en' : (saved || 'en');
 
   /* ---------------------------------------------------------------- the engine */
   var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, CODE: 1, PRE: 1, TEXTAREA: 1, INPUT: 1,
@@ -328,7 +331,7 @@
   var choose = function (code) {
     if (!known(code)) return;
     var card = document.querySelector('.lang-float');
-    if (card && code === lang) { card.remove(); return; }
+    if (card && code === lang) { closeCard(); return; }
     if (holding && released) return;
     // after the loading screen, a change starts the page over in the new language
     if (!loader || !loader.isConnected || loader.classList.contains('is-flying') || (applied && applied !== code) || (lang !== 'en' && code === 'en' && applied)) {
@@ -360,13 +363,13 @@
     }, 340);
   };
 
-  /* The greeting under the mark while the loading screen waits for a choice.
-     A word is drawn in a letter at a time, its outline traced like a pen going
-     round it, and the ink is laid in behind the pen with the same brush as the
-     painted hills (in the same pigments as the bar). It rests, lifts away, and
-     the next one is drawn: howdy, then hola, salut, hallo... and greetings on
-     the second time round. The picker's own line follows along in the same
-     language. */
+  /* The greeting: a word painted on under the mark while the loading screen
+     waits for a choice (and at the head of the card in Sommiville's menu).
+     A brush goes through it a letter at a time, left to right, its bristles
+     leading, in the bar's paint (its pigments, on the same linen). The word
+     rests, is rubbed out with an eraser, and the next one is painted: howdy,
+     then hola, salut, hallo... and greetings on the second time round. The
+     picker's line follows along in the same language. */
   var GREET = [['en', 'Howdy'], ['es', 'Hola'], ['fr', 'Salut'], ['de', 'Hallo'], ['hi', 'नमस्ते'], ['zh', '你好'],
     ['en', 'Greetings'], ['es', 'Saludos'], ['fr', 'Bonjour'], ['de', 'Guten Tag'], ['hi', 'नमस्कार'], ['zh', '您好']];
   // letters as they're written: a Devanagari consonant with a virama joins the next
@@ -381,69 +384,59 @@
     });
     return out;
   };
-  var greeter = function () {
+  var greeter = function (onWord) {
     var box = document.createElement('span');
     box.className = 'lang-greet';
     box.setAttribute('aria-hidden', 'true');
     box.setAttribute('data-i18n-skip', '');
-    var svgEl = function (tag, attrs, parent) {
-      var n = document.createElementNS(SVGNS, tag);
-      for (var k in attrs) n.setAttribute(k, attrs[k]);
-      if (parent) parent.appendChild(n);
-      return n;
-    };
-    var ink = svgEl('svg', { class: 'lg-ink' }, box), pen = svgEl('svg', { class: 'lg-pen' }, box);
-    var defs = svgEl('defs', {}, pen);
-    var grad = svgEl('linearGradient', { id: 'lang-greet-ink', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, y2: 0 }, defs);
-    [0, 1, 2].forEach(function (i) { svgEl('stop', { offset: i / 2, style: 'stop-color: var(--stroke-' + i + ', var(--ink))' }, grad); });
-    var SIZE = 40, H = 66, BASE = 45, PAD = 8;
+    var word = document.createElement('span');
+    box.appendChild(word);
     var n = 0, timer = 0, stopped = false;
-    var ask = function (code) {
-      if (!picker) return;
-      picker.querySelectorAll('.lang-ask span').forEach(function (s) { s.classList.toggle('on', s.lang === code); });
-    };
-    var draw = function () {
+    var BRUSH = 460, ERASE = 760;
+    var paint = function () {
       if (stopped) return;
       var g = GREET[n++ % GREET.length];
-      while (ink.lastChild) ink.lastChild.remove();
-      [].slice.call(pen.children).forEach(function (c) { if (c !== defs) c.remove(); });
-      box.classList.remove('is-out');
+      word.className = 'lg-word';
+      word.textContent = '';
+      word.lang = g[0];
       var parts = letters(g[1]);
-      var traced = parts.map(function (p) {
-        var t = svgEl('text', { y: BASE, 'font-size': SIZE }, pen);
-        t.textContent = p;
-        return t;
+      var step = Math.min(150, 880 / parts.length), at = 0, last = 0;
+      var spans = parts.map(function (p) {
+        var l = document.createElement('span');
+        l.className = 'lg-l';
+        l.textContent = p;
+        // a hand's pace: not quite even
+        last = at;
+        l.style.animationDelay = Math.round(at) + 'ms';
+        at += step * (.82 + Math.random() * .36);
+        word.appendChild(l);
+        return l;
       });
-      var x = PAD, at = traced.map(function (t) { var here = x; x += t.getComputedTextLength() || SIZE * .6; return here; });
-      var W = x + PAD;
-      var step = Math.min(170, 1000 / parts.length), TRACE = 950;
-      traced.forEach(function (t, i) {
-        t.setAttribute('x', at[i].toFixed(1));
-        t.style.animationDelay = Math.round(i * step) + 'ms';
-        var fill = svgEl('text', { x: at[i].toFixed(1), y: BASE, 'font-size': SIZE }, ink);
-        fill.textContent = parts[i];
-      });
-      [ink, pen].forEach(function (s) { s.setAttribute('viewBox', '0 0 ' + W.toFixed(1) + ' ' + H); s.setAttribute('width', W.toFixed(1)); s.setAttribute('height', H); });
-      grad.setAttribute('x2', W.toFixed(1));
-      var drawn = Math.round((parts.length - 1) * step + TRACE);
-      box.style.setProperty('--lay', Math.max(900, drawn - 150) + 'ms');
-      box.style.width = W.toFixed(1) + 'px';
-      // restart the ink's brush for this word
-      ink.classList.remove('is-laying'); void ink.getBoundingClientRect(); ink.classList.add('is-laying');
-      ask(g[0]);
+      // one coat across the whole word: each letter shows its own stretch of it
+      var W = word.offsetWidth;
+      spans.forEach(function (l) { l.style.setProperty('--w', W + 'px'); l.style.setProperty('--x', -l.offsetLeft + 'px'); });
+      if (onWord) onWord(g[0]);
       timer = setTimeout(function () {
-        box.classList.add('is-out');
-        timer = setTimeout(draw, 520);
-      }, drawn + 1500);
+        word.classList.add('is-erasing');
+        timer = setTimeout(paint, ERASE + 160);
+      }, last + BRUSH + 1600);
     };
-    var start = function () {
-      if (stopped) return;
-      var nunito = document.fonts && document.fonts.load ? document.fonts.load('800 40px Nunito').catch(function () {}) : Promise.resolve();
-      // the mark assembles first; then the first word, once its letters can be measured
-      Promise.all([within(nunito, 1500), new Promise(function (r) { setTimeout(r, 950); })]).then(draw);
+    return {
+      el: box,
+      start: function (delay) {
+        if (stopped) return;
+        var nunito = document.fonts && document.fonts.load ? document.fonts.load('800 40px Nunito').catch(function () {}) : Promise.resolve();
+        // once the letters can be measured in their own face
+        Promise.all([within(nunito, 1500), new Promise(function (r) { setTimeout(r, delay || 0); })]).then(paint);
+      },
+      stop: function () { stopped = true; clearTimeout(timer); },
     };
-    return { el: box, start: start, stop: function () { stopped = true; clearTimeout(timer); } };
   };
+  var askIn = function (p) {
+    return function (code) { p.querySelectorAll('.lang-ask span').forEach(function (s) { s.classList.toggle('on', s.lang === code); }); };
+  };
+  // Each choice sits in a stroke of paint, brushed on one after another
+  // (three shapes of stroke, so no two neighbours match).
   var buildPicker = function () {
     var p = document.createElement('div');
     p.className = 'lang-pick';
@@ -457,11 +450,16 @@
     p.appendChild(ask);
     var list = document.createElement('div');
     list.className = 'lang-list';
-    LANGS.forEach(function (l) {
+    LANGS.forEach(function (l, i) {
       var b = document.createElement('button');
-      b.type = 'button'; b.dataset.lang = l[0]; b.lang = l[0]; b.textContent = l[1];
+      b.type = 'button'; b.dataset.lang = l[0]; b.lang = l[0];
+      b.style.setProperty('--i', i);
+      var sw = document.createElement('span'), name = document.createElement('span');
+      sw.className = 'lang-sw'; sw.setAttribute('aria-hidden', 'true');
+      name.className = 'lang-name'; name.textContent = l[1];
+      b.appendChild(sw); b.appendChild(name);
       // nothing marked on the loading screen: every visit starts fresh
-      // (the card in the menus marks the current one)
+      // (the card in the menu marks the current one)
       b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', function () { choose(l[0]); });
       list.appendChild(b);
@@ -472,15 +470,16 @@
   // A first visit (or a refresh) waits on the mark, the greeting and the
   // picker. Otherwise the loading screen runs as it always has, in the
   // language from before.
-  if (loader && !small && root.classList.contains('is-loading') && (forcePick || (!saved && !known(asked)))) {
+  if (loader && townPage && !small && root.classList.contains('is-loading') && (forcePick || (!saved && !known(asked)))) {
     holding = true;
     root.classList.add('lang-hold');
     picker = buildPicker();
     picker.classList.add('in-step');
     loader.parentNode.insertBefore(picker, loader.nextSibling);
-    greeting = greeter();
+    greeting = greeter(askIn(picker));
     (loader.querySelector('.m-load-bar') || loader).appendChild(greeting.el);
-    greeting.start();
+    // the mark assembles first
+    greeting.start(950);
     // (and if the loading screen ever goes some other way, they go with it)
     var goes = new MutationObserver(function () {
       if (loader.classList.contains('is-smiling') || loader.classList.contains('is-flying') || !loader.isConnected ||
@@ -498,58 +497,57 @@
     apply(lang).then(gateDone, gateDone);
   }
 
-  /* ------------------------------------------- changing it later, in the menus */
+  /* ------------------------------------------- changing it later, in the menu */
   var GLOBE = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9S9.4 5.5 12 3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-  // a small card with the same choices (the page starts over in the one picked)
+  // A card on Sommiville's postcard paper with the same choices, the current
+  // one in a fuller stroke, under a greeting painted in the town's pigments.
+  // (The page starts over in the one picked.)
+  var closeCard = function () {};
   var askAgain = function () {
     if (document.querySelector('.lang-float')) return;
     var card = document.createElement('div');
     card.className = 'lang-float';
     var p = buildPicker();
+    p.classList.add('in-step', 'in-card');
     p.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    var greet = greeter(askIn(p));
+    var head = document.createElement('div');
+    head.className = 'lang-card-greet';
+    head.appendChild(greet.el);
+    p.insertBefore(head, p.firstChild);
+    var x = document.createElement('button');
+    x.type = 'button'; x.className = 'lang-x ui-close';
+    x.setAttribute('aria-label', window.SiteI18N ? window.SiteI18N.t('Close') : 'Close');
+    p.appendChild(x);
     card.appendChild(p);
+    var esc = function (e) { if (e.key === 'Escape') closeCard(); };
+    closeCard = function () {
+      greet.stop();
+      document.removeEventListener('keydown', esc);
+      closeCard = function () {};
+      card.classList.add('is-closing');
+      setTimeout(function () { card.remove(); }, 220);
+    };
+    x.addEventListener('click', function () { closeCard(); });
     // a tap on the backdrop closes it (not a drag that only ends there)
     var fromBackdrop = false;
     card.addEventListener('pointerdown', function (e) { fromBackdrop = e.target === card; });
-    card.addEventListener('click', function (e) { if (e.target === card && fromBackdrop) card.remove(); });
-    document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { card.remove(); document.removeEventListener('keydown', esc); } });
+    card.addEventListener('click', function (e) { if (e.target === card && fromBackdrop) closeCard(); });
+    document.addEventListener('keydown', esc);
     document.body.appendChild(card);
-    var on = p.querySelector('[aria-pressed="true"]') || p.querySelector('button');
-    if (on) on.focus();
+    greet.start(220);
+    var on = p.querySelector('[aria-pressed="true"]') || p.querySelector('.lang-list button');
+    if (on) on.focus({ preventScroll: true });
   };
   bodyReady.then(function () {
-    // Sommiville keeps it in its menus (the street's bar, and the sheet on
-    // phones); the other pages get a globe beside the theme button.
-    var town = !!document.getElementById('town');
-    var theme = document.getElementById('themeBtn');
-    if (theme && !town && !document.getElementById('langBtn')) {
-      var b = document.createElement('button');
-      b.className = 'icon-btn lang-btn'; b.id = 'langBtn'; b.type = 'button';
-      b.setAttribute('aria-label', 'Choose a language'); b.title = 'Choose a language';
-      b.innerHTML = GLOBE;
-      b.addEventListener('click', askAgain);
-      theme.parentNode.insertBefore(b, theme.nextSibling);
-    }
+    // Only Sommiville's own menu offers it, and not on phones.
     var menu = document.getElementById('twMenuPop');
-    if (menu && !menu.querySelector('.lang-item')) {
+    if (townPage && !small && menu && !menu.querySelector('.lang-item')) {
       var item = document.createElement('button');
       item.type = 'button'; item.className = 'lang-item'; item.setAttribute('role', 'menuitem');
       item.innerHTML = '<span class="tw-sh" aria-hidden="true">' + GLOBE.replace(/width="17" height="17" /, '') + '</span>Language';
       item.addEventListener('click', askAgain);
       menu.appendChild(item);
-    }
-    var sheet = document.getElementById('mobileSheet');
-    if (town && sheet && !sheet.querySelector('.lang-sheet')) {
-      var row = document.createElement('a');
-      row.href = '#'; row.className = 'lang-sheet'; row.setAttribute('role', 'button');
-      row.innerHTML = 'Language<span aria-hidden="true">' + GLOBE.replace(/width="17" height="17"/, 'width="15" height="15"') + '</span>';
-      row.addEventListener('click', function (e) {
-        e.preventDefault();
-        var toggle = document.getElementById('navToggle');
-        if (sheet.classList.contains('is-open') && toggle) toggle.click();   // the sheet closes as usual
-        askAgain();
-      });
-      sheet.insertBefore(row, sheet.querySelector('.sheet-cta'));
     }
   });
 
