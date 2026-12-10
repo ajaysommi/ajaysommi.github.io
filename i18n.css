@@ -32,18 +32,18 @@ html.lang-hold .m-load-line i { animation-play-state: paused; }
   left: 50%;
   top: 50%;
   translate: -50% -50%;
+  width: max-content;
   line-height: 0;
   pointer-events: none;
 }
 .lg-word { display: block; }
-.lg-svg { display: block; overflow: visible; font-family: Nunito, var(--font-sans, system-ui), system-ui, sans-serif; }
+.lg-svg { display: block; max-width: none; height: auto; overflow: visible; font-family: Nunito, var(--font-sans, system-ui), system-ui, sans-serif; }
 .lg-paint {
-  stroke-width: 13px;
   stroke-linecap: round;
   stroke-linejoin: round;
   fill-opacity: 0;
   stroke-dashoffset: var(--run);
-  animation: lang-draw .62s cubic-bezier(.45, .05, .4, 1) forwards, lang-settle .34s ease forwards;
+  animation: lang-draw .6s cubic-bezier(.3, .1, .45, 1) forwards, lang-settle .26s ease forwards;
 }
 @keyframes lang-draw { to { stroke-dashoffset: 0; } }
 @keyframes lang-settle { to { fill-opacity: 1; } }
@@ -70,7 +70,7 @@ html.lang-hold .m-load-line i { animation-play-state: paused; }
   --base: 1.7s;
   position: fixed;
   left: 50%;
-  top: calc(50% + 106px);
+  top: calc(50% + 128px);
   z-index: 10000;
   display: grid;
   justify-items: center;

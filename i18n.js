@@ -395,13 +395,55 @@
     box.setAttribute('aria-hidden', 'true');
     box.setAttribute('data-i18n-skip', '');
     var n = 0, timer = 0, stopped = false, word = null;
-    var SIZE = 40, H = 66, BASE = 45, PAD = 10, BRUSH = 620, ERASE = 900;
+    // The word sits centred on the bar, its baseline a little below it, so
+    // its tall letters stop just short of the mark.
+    var SIZE = 60, BRUSH = Math.round(SIZE / 4), H = 2 * SIZE, BASE = SIZE + 31, PAD = 14;
     // the linen the bar's paint sits on, if the painted loader has laid it out
     var linen = function () {
       var host = box.closest('.page-loader') || document.documentElement;
       var m = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(getComputedStyle(host).getPropertyValue('--paint-linen') || '');
       return m ? m[1] : null;
     };
+    /* How much painting a letter takes, measured on a hidden canvas in the
+       face the visitor actually has: its ink, and how far the brush must
+       travel along its edges to cover it. The pace comes from those, so an
+       H, an i, a 你 and a स्ते all go at the same steady hand, rather than
+       some popping in and others dragging. */
+    var gauge = document.createElement('canvas'), gc = null;
+    try { gc = gauge.getContext('2d', { willReadFrequently: true }); } catch (e) {}
+    var measure = function (ch, code, w, family) {
+      if (!gc) return null;
+      try {
+        var cw = Math.ceil(w + BRUSH * 2 + 8), chh = Math.ceil(SIZE * 1.8), bx = BRUSH + 4, by = Math.round(SIZE * 1.3);
+        gauge.width = cw; gauge.height = chh;
+        gauge.setAttribute('lang', code);
+        var ink = function (L) {
+          gc.globalCompositeOperation = 'source-over';
+          gc.clearRect(0, 0, cw, chh);
+          gc.font = '800 ' + SIZE + 'px ' + family;
+          gc.fillStyle = gc.strokeStyle = '#000';
+          if (L === 0) gc.fillText(ch, bx, by);
+          else {
+            gc.lineWidth = BRUSH; gc.lineCap = 'round'; gc.lineJoin = 'round';
+            gc.setLineDash([L, 9999]);
+            gc.strokeText(ch, bx, by);
+            gc.setLineDash([]);
+            gc.globalCompositeOperation = 'destination-in';
+            gc.fillText(ch, bx, by);
+          }
+          var d = gc.getImageData(0, 0, cw, chh).data, c = 0;
+          for (var i = 3; i < d.length; i += 4) if (d[i] > 127) c++;
+          return c;
+        };
+        var area = ink(0);
+        if (!area) return null;
+        var lo = 4, hi = 900;
+        if (ink(hi) < area * .97) return { area: area, run: hi };
+        for (var k = 0; k < 8; k++) { var mid = (lo + hi) / 2; if (ink(mid) >= area * .97) hi = mid; else lo = mid; }
+        return { area: area, run: Math.ceil(hi) };
+      } catch (e) { return null; }
+    };
+    var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
     var paint = function () {
       if (stopped) return;
       var g = GREET[n++ % GREET.length], id = 'lg' + n;
@@ -414,8 +456,11 @@
       svg.appendChild(defs);
       word.appendChild(svg);
       box.appendChild(word);
+      var family = getComputedStyle(svg).fontFamily || 'Nunito, sans-serif';
       // set out the letters (each its own piece, so each can be painted in turn)
       var x = PAD, parts = letters(g[1]).map(function (p) {
+        // (a space on its own measures as nothing in SVG, so it gets a word space)
+        if (!p.trim()) { x += SIZE * .26; return { ch: p, x: x, w: 0, gap: true }; }
         var t = svgEl('text', { x: x, y: BASE });
         t.textContent = p;
         svg.appendChild(t);
@@ -423,7 +468,7 @@
         var at = x;
         x += w;
         t.remove();
-        return { ch: p, x: at, w: w };
+        return { ch: p, x: at, w: w, gap: false };
       });
       var W = x + PAD;
       svg.setAttribute('width', W);
@@ -444,45 +489,55 @@
         pat.appendChild(img);
         defs.appendChild(pat);
       }
-      // A thick brush runs along each letter's edges, kept inside the letter,
-      // so the paint spreads through its shape the way the letter goes (not
-      // a sweep across it); the last of it settles in at the end.
-      var step = Math.min(170, 900 / parts.length), at = 0, last = 0;
+      // A brush runs along each letter's edges, kept inside the letter, so
+      // the paint spreads through it the way the letter goes; the last of it
+      // settles in. Each letter takes as long as its painting needs, and the
+      // next is begun as this one is finishing.
+      var at = 0, end = 0;
       parts.forEach(function (p, i) {
+        if (p.gap) { at += 160; return; }
+        var m = measure(p.ch, g[0], p.w, family) || { area: p.w * SIZE * .3, run: Math.round(2.2 * (p.w + SIZE / 2)) };
+        // (whichever of the two is the bigger job counts for more: a 你 is
+        // little travel but a lot of ink)
+        var travel = m.run / .3, fill = m.area / 1.4;
+        var dur = Math.round(clamp(.7 * Math.max(travel, fill) + .3 * Math.min(travel, fill), 260, 1100));
         var clip = svgEl('clipPath', { id: id + 'c' + i });
         var ct = svgEl('text', { x: p.x, y: BASE });
         ct.textContent = p.ch;
         clip.appendChild(ct);
         defs.appendChild(clip);
         var grp = svgEl('g', { 'clip-path': 'url(#' + id + 'c' + i + ')' });
-        // long enough to go right round the letter
-        var run = Math.round(2.6 * (p.w + SIZE) + 40);
-        last = at;
         [id + 'p', cloth ? id + 'l' : null].forEach(function (fill, layer) {
           if (!fill) return;
           var t = svgEl('text', { x: p.x, y: BASE, class: 'lg-paint' + (layer ? ' lg-grain' : '') });
           t.textContent = p.ch;
           t.style.stroke = t.style.fill = 'url(#' + fill + ')';
-          t.style.strokeDasharray = run + ' ' + (run + 80);
-          t.style.setProperty('--run', run + 12);
-          t.style.animationDelay = Math.round(at) + 'ms, ' + Math.round(at + BRUSH * .8) + 'ms';
+          t.style.strokeWidth = BRUSH + 'px';
+          t.style.strokeDasharray = m.run + ' ' + (m.run + 9999);
+          t.style.setProperty('--run', m.run + BRUSH);
+          t.style.animationDuration = dur + 'ms, 260ms';
+          t.style.animationDelay = Math.round(at) + 'ms, ' + Math.round(at + dur * .85) + 'ms';
           grp.appendChild(t);
         });
         svg.appendChild(grp);
+        end = Math.max(end, at + dur);
         // a hand's pace: not quite even
-        at += step * (.82 + Math.random() * .36);
+        at += dur * (.55 + Math.random() * .1);
       });
       if (onWord) onWord(g[0]);
+      // the eraser goes at the same speed whatever the word's length
+      var erase = Math.round(clamp(W * 3.2, 650, 1300));
       timer = setTimeout(function () {
+        word.style.animationDuration = erase + 'ms';
         word.classList.add('is-erasing');
-        timer = setTimeout(paint, ERASE + 180);
-      }, last + BRUSH + 1700);
+        timer = setTimeout(paint, erase + 180);
+      }, end + 1600);
     };
     return {
       el: box,
       start: function (delay) {
         if (stopped) return;
-        var nunito = document.fonts && document.fonts.load ? document.fonts.load('800 40px Nunito').catch(function () {}) : Promise.resolve();
+        var nunito = document.fonts && document.fonts.load ? document.fonts.load('800 60px Nunito').catch(function () {}) : Promise.resolve();
         // once the letters can be measured in their own face
         Promise.all([within(nunito, 1500), new Promise(function (r) { setTimeout(r, delay || 0); })]).then(paint);
       },
