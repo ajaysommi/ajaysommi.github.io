@@ -51,7 +51,9 @@
       ctx.strokeStyle = 'rgba(141,123,91,.17)';
       ctx.stroke();
     }
-    loader.style.setProperty('--paint-linen', `url("${cloth.toDataURL()}")`);
+    const linen = `url("${cloth.toDataURL()}")`;
+    loader.style.setProperty('--paint-linen', linen);
+    document.querySelector('.tw-stage')?.style.setProperty('--town-linen', linen);
   }
 
   // The slope is shared by all ink layers within a corner. Spacing varies

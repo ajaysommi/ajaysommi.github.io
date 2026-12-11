@@ -1216,8 +1216,8 @@
 [data-theme="midnight"] .tw .tw-bb-arm, [data-theme="terminal"] .tw .tw-bb-arm { stroke: #1c1d22; }
 [data-theme="midnight"] .tw .tw-bb-lamp, [data-theme="terminal"] .tw .tw-bb-lamp { fill: #16171b; }
 /* the portal, quieter */
-.tw-portal-g { opacity: .66; }
-.tw-portal-g .tw-pt-halo { opacity: .3; animation: none; }
+.tw-portal-g { opacity: .8; }
+.tw-portal-g .tw-pt-halo { opacity: .4; animation: none; }
 .tw-portal-g .tw-pt-mote:nth-child(odd) { display: none; }
 /* the road: patches, cracks, potholes, a manhole; the sidewalk's joints */
 .tw-swjoint { stroke: rgba(0, 0, 0, .16); stroke-width: .7; fill: none; }
@@ -1402,6 +1402,10 @@ html.is-loading #experience .tw-stage { background: var(--bg); }
 .tw-lav-s { stroke: #4f8f3c; stroke-width: .7; fill: none; } .tw-lav { stroke: #9b7fe0; stroke-width: 1.5; stroke-linecap: round; fill: none; }
 /* the very ends of the street */
 .tw-ends { pointer-events: none; }
+.tw { --end-paper: #f6f3e9; }
+:is([data-theme="midnight"], [data-theme="terminal"]) .tw { --end-paper: #10151e; }
+.tw-end-paper { fill: var(--end-paper); }
+
 
 /* round 17 */
 /* Toyota at night: no wash of light behind; the emblem itself glows */
@@ -1522,7 +1526,7 @@ html.is-loading #experience .tw-stage { background: var(--bg); }
 .tw-water-line { fill: none; stroke: #e7e7c5; stroke-width: 1.2; opacity: .72; stroke-linecap: round; }
 .tw-stage::after {
   content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  background: url("assets/images/town/press-grain.svg") repeat; opacity: .075;
+  background: var(--town-linen, url("assets/images/town/press-grain.svg")) repeat; opacity: .85;
 }
 @media (min-width: 720px) {
   .tw-scene { touch-action: pan-y pinch-zoom; cursor: grab; }

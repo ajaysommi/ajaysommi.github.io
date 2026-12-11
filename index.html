@@ -44,11 +44,11 @@
        browser still holding yesterday's stylesheet can never show both. -->
   <style>.sub-short{display:none}@media (max-width:719px){.sub-long{display:none}.sub-short{display:inline}}</style>
   <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="minimal.css?v=3" />
+  <link rel="stylesheet" href="minimal.css?v=4" />
   <link rel="stylesheet" href="mobile.css?v=29" />
-  <link rel="stylesheet" href="town.css?v=128" />
+  <link rel="stylesheet" href="town.css?v=131" />
   <link rel="stylesheet" href="controls.css?v=nested-curves3" />
-  <link rel="stylesheet" href="i18n.css?v=8" />
+  <link rel="stylesheet" href="i18n.css?v=21" />
 
   <script>
     /* Boot-time theme + motion resolution, inlined to avoid a flash of the wrong theme. */
@@ -141,7 +141,8 @@
       <div class="loader-bar"><i></i></div>
     </div>
   </div>
-  <script src="i18n.js?v=8"></script>
+  <script src="town-greeting.js?v=8"></script>
+  <script src="i18n.js?v=20"></script>
   <script>
     /* Start the loading animation once the loader has actually been drawn,
        two frames in, so none of it is spent before the first paint. */
@@ -155,7 +156,7 @@
     })();
   </script>
 
-  <script defer src="town-paint.js?v=6"></script>
+  <script defer src="town-paint.js?v=7"></script>
 
   <!-- Ambient field. One environment under the whole page whose lighting
        follows the chapter you are reading; script.js blends between seven
@@ -852,8 +853,9 @@
     <radialGradient id="twPuff"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".55" stop-color="#f1f3f6" stop-opacity=".6"/><stop offset="1" stop-color="#e8ebef" stop-opacity="0"/></radialGradient>
     <radialGradient id="twPuffG"><stop offset="0" stop-color="#9ea3ab" stop-opacity=".9"/><stop offset=".55" stop-color="#9ea3ab" stop-opacity=".5"/><stop offset="1" stop-color="#9ea3ab" stop-opacity="0"/></radialGradient>
     <radialGradient id="twPuffD"><stop offset="0" stop-color="#4f5258" stop-opacity=".95"/><stop offset=".55" stop-color="#55585e" stop-opacity=".55"/><stop offset="1" stop-color="#55585e" stop-opacity="0"/></radialGradient>
-    <linearGradient id="twEndL" x1="0" y1="0" x2="1" y2="0"><stop offset="0.8000" stop-color="#05070c" stop-opacity="1.000"/><stop offset="0.8200" stop-color="#05070c" stop-opacity="0.957"/><stop offset="0.8400" stop-color="#05070c" stop-opacity="0.756"/><stop offset="0.8600" stop-color="#05070c" stop-opacity="0.579"/><stop offset="0.8800" stop-color="#05070c" stop-opacity="0.425"/><stop offset="0.9000" stop-color="#05070c" stop-opacity="0.295"/><stop offset="0.9200" stop-color="#05070c" stop-opacity="0.189"/><stop offset="0.9400" stop-color="#05070c" stop-opacity="0.106"/><stop offset="0.9600" stop-color="#05070c" stop-opacity="0.047"/><stop offset="0.9800" stop-color="#05070c" stop-opacity="0.012"/><stop offset="1.0000" stop-color="#05070c" stop-opacity="0.000"/></linearGradient>
-    <linearGradient id="twEndR" x1="0" y1="0" x2="1" y2="0"><stop offset="0.0000" stop-color="#05070c" stop-opacity="0.000"/><stop offset="0.0200" stop-color="#05070c" stop-opacity="0.012"/><stop offset="0.0400" stop-color="#05070c" stop-opacity="0.047"/><stop offset="0.0600" stop-color="#05070c" stop-opacity="0.106"/><stop offset="0.0800" stop-color="#05070c" stop-opacity="0.189"/><stop offset="0.1000" stop-color="#05070c" stop-opacity="0.295"/><stop offset="0.1200" stop-color="#05070c" stop-opacity="0.425"/><stop offset="0.1400" stop-color="#05070c" stop-opacity="0.579"/><stop offset="0.1600" stop-color="#05070c" stop-opacity="0.756"/><stop offset="0.1800" stop-color="#05070c" stop-opacity="0.957"/><stop offset="0.2000" stop-color="#05070c" stop-opacity="1.000"/></linearGradient>
+    <pattern id="twPaperTooth" patternUnits="userSpaceOnUse" width="44" height="256"><image preserveAspectRatio="none" href="assets/images/town/paper-margin.png" width="44" height="256"/></pattern>
+    <mask id="twPaperMask" maskUnits="userSpaceOnUse" x="0" y="-1700" width="44" height="3000"><rect y="-1700" width="44" height="3000" fill="url(#twPaperTooth)"/></mask>
+    <g id="twStreetMargin" class="tw-end-paper"><rect x="-800" y="-1700" width="801" height="3000"/><rect y="-1700" width="44" height="3000" mask="url(#twPaperMask)"/></g>
     <radialGradient id="twPortalIn"><stop offset="0" stop-color="#f0d9ff"/><stop offset=".3" stop-color="#b56cff"/><stop offset=".75" stop-color="#6a1fd1"/><stop offset="1" stop-color="#2a0a5e"/></radialGradient>
     <radialGradient id="twPortalGlow"><stop offset=".45" stop-color="#a855f7" stop-opacity=".45"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></radialGradient>
     <clipPath id="twTvScr"><rect x="3424.4" y="412" width="27.2" height="16.2"/></clipPath>
@@ -2016,7 +2018,7 @@
     </g>
 
     <!-- Past either end of the street, darkness. -->
-    <g class="tw-ends tw-nohit" aria-hidden="true"><rect x="-800" y="-1700" width="1000" height="3000" fill="url(#twEndL)"/><rect x="4940" y="-1700" width="1000" height="3000" fill="url(#twEndR)"/></g>
+    <g class="tw-ends tw-nohit" aria-hidden="true"><use href="#twStreetMargin"/><use href="#twStreetMargin" transform="translate(5140 0) scale(-1 1)"/></g>
     <!-- A pin on every stop. -->
     <g class="tw-pins"><g class="tw-pin" data-id="rjax" style="--tint:#1fd12a"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="shiva" transform="translate(520 196)" style="--tint:#2f7fb5"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="rfa" style="--tint:#f2b705"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="fics" transform="translate(3105 398)" style="--tint:#fa4616"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="toyota" transform="translate(1340 230)" style="--tint:#eb0a1e"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="jm" transform="translate(524 420)" style="--tint:#00857c"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="hunter" transform="translate(1720 360)" style="--tint:#d0202e"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="adt" transform="translate(1310 424)" style="--tint:#1f6fd1"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="edu" transform="translate(3740 470)" style="--tint:#0021a5"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="vc" transform="translate(2640 290)" style="--tint:#19633a"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="recs" transform="translate(4451 548)" style="--tint:#a68154"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-civic" transform="translate(4315 458)" style="--tint:#2b4bb3"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-macbook" transform="translate(4477 449)" style="--tint:#8a8f99"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-lcd" transform="translate(4510 446)" style="--tint:#0ea5e9"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-drive" transform="translate(4541 453)" style="--tint:#64748b"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-iron" transform="translate(4576 453)" style="--tint:#f59e0b"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-lid" transform="translate(4620 450)" style="--tint:#14b8a6"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-oldlap" transform="translate(4656 449)" style="--tint:#475569"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-dehum" transform="translate(4691 438)" style="--tint:#38bdf8"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-avl" transform="translate(4026 398)" style="--tint:#65a30d"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-gatorgoods" transform="translate(4068 504)" style="--tint:#fa4616"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-sommiscript" transform="translate(4130 522)" style="--tint:#f59e0b"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-betai" transform="translate(4094 392)" style="--tint:#16a34a"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-wadfs" transform="translate(4239 430)" style="--tint:#7c3aed"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g><g class="tw-pin" data-id="p-crash" transform="translate(4790 448)" style="--tint:#dc2626"><circle r="9" class="tw-pin-ring"/><circle r="4.4" class="tw-pin-dot"/></g></g>
   </svg></div></div>
@@ -2780,14 +2782,14 @@
   <!-- Toasts -->
   <div class="toast-host" id="toastHost" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="script.js?v=33"></script>
+  <script type="module" src="script.js?v=34"></script>
   <script src="haptics.js" defer></script>
   <script src="hop.js?v=15" defer></script>
   <script src="brand.js" defer></script>
   <script src="liquid.js?v=2" defer></script>
   <script src="minimal.js?v=2" defer></script>
   <script src="mobile.js?v=15" defer></script>
-  <script src="town.js?v=126" defer></script>
+  <script src="town.js?v=128" defer></script>
   <script src="scroll-cue.js?v=3" defer></script>
 </body>
 </html>

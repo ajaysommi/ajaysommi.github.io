@@ -1544,6 +1544,7 @@ onmessage = async ({ data: j }) => {
   // moment between one part and the next.
   const hideLabel = () => label.classList.remove('on');
   const showLabel = (id) => {
+    if (id === 'tm') { hideLabel(); return; }
     const r = D.roles[id], s = stage.getBoundingClientRect();
     const hot = hots.find(item => item.dataset.id === id);
     const anchor = id === 'jm' ? hot?.querySelector('.tw-truckimg') :
@@ -1762,11 +1763,14 @@ onmessage = async ({ data: j }) => {
   veil.className = 'tw-drag-veil';
   veil.setAttribute('aria-hidden', 'true');
   stage.append(veil);
+  scene.addEventListener('selectstart', e => e.preventDefault());
+  scene.addEventListener('dragstart', e => e.preventDefault());
   scene.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button !== 0 || drag) return;
     dragged = false;
     if (intro || cur || keepsake || zooming()) return;
     cancelAnimationFrame(glide); glideStop();
+    if (e.pointerType === 'mouse') e.preventDefault();
     drag = { startX: e.clientX, lastX: e.clientX, cam: camX, id: e.pointerId, time: e.timeStamp, speed: 0 };
   });
   addEventListener('pointermove', (e) => {

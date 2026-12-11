@@ -1310,13 +1310,13 @@
     border-radius: inherit;
     background: var(--ink);
     transform: translateX(-100%);
-    animation: m-line-fill 1.3s .1s forwards;
+    animation: m-line-fill 1.55s .1s forwards;
   }
   /* The fill sets off steadily and races into the end. At the impact the
      bar's right end stretches out as the bar squashes, then it swells, the
      fill rebounds, and a second, smaller wobble follows before it settles.
      The left end stays put throughout. */
-  .m-load-line { animation: m-line-hit 1.3s .1s both; }
+  .m-load-line { animation: m-line-hit 1.55s .1s both; }
 
   /* Once the bar has settled it turns into a smile: a curved line drawn in
      the same ink and thickness, sitting exactly over the full bar, takes its
@@ -1781,8 +1781,7 @@ html.js .pc-slot .jcard { background: color-mix(in oklab, var(--surface-solid) 9
   .m-load-line { --lw: 120px; height: 9px; }
   .m-load-bar { margin-top: 25px; }
   /* The phone bar is shorter, so the same motion runs a touch longer. */
-  .m-load-line,
-  .m-load-line i { animation-duration: 1.4s; }
+
 }
 
 /* The home mark in the bar, pressed: the same assembly as the loading

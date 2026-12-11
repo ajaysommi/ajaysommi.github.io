@@ -410,7 +410,7 @@ const onScrollFrame = (() => {
      hair past its final shape and settles (a pixel, no more). Driven by the
      clock, frame by frame, and set to its final shape by a timer as well. */
   const smilePath = el.querySelector('.m-load-smile path');
-  const SMILE_MS = 800;
+  const SMILE_MS = 900;
   const SMILE = [[0, 5.5, 5.5], [.38, -10.67, 40.67], [.66, -9.83, 37.5], [1, -10, 38]];   // time, ends, control
   const SMILE_EASE = [bezier(.3, 0, .25, 1), bezier(.45, 0, .55, 1), bezier(.45, 0, .55, 1)];
   const smileAt = (p) => {
@@ -469,9 +469,9 @@ const onScrollFrame = (() => {
     /* On a desktop the mark is drawn into the logo like a window into the Dock,
        gently (see flyPieces); on a phone it flies as one soft body (see flySoft). */
     const phone = matchMedia('(max-width: 719px)').matches;
-    const BLINK = 400, HOLD = 60, FLIGHT = 720;     // (FLIGHT times the page's pieces settling in)
+    const BLINK = 470, HOLD = 75, FLIGHT = 835;     // (FLIGHT times the page's pieces settling in)
     const TS = BLINK + HOLD;                 // when the flight begins
-    const MOVE = 620, SETTLE = phone ? 240 : 100, XFADE = 100;
+    const MOVE = 730, SETTLE = phone ? 240 : 100, XFADE = 100;
     const T_LAND = TS + MOVE + SETTLE - 100; // the mark has arrived, and any wobble has all but died
     /* The handover is not a crossfade. Two half transparent copies of the same
        logo never add up to one solid one, so a crossfade dips: the logo
@@ -919,7 +919,7 @@ const onScrollFrame = (() => {
     if (!smilePath || reduced) { r(); return; }
     el.classList.add('is-smiling');
     bendSmile();
-    setTimeout(r, 300);
+    setTimeout(r, 350);
   });
   /* The flight is prepared as soon as the bar and the mark are done, before
      the smile, while nothing on the page is moving. */
