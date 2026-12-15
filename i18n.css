@@ -40,11 +40,6 @@ html.lang-hold .m-load-line i { animation-play-state: paused; }
 }
 .page-loader.is-go + .lang-pick.is-ready { visibility: visible; opacity: 1; pointer-events: auto; }
 
-/* "Choose a language", in the language of the greeting above it */
-.lang-ask { position: absolute; top: calc(100% + 10px); width: 100%; text-align: center; display: grid; margin: 0; color: color-mix(in oklab, var(--ink) 62%, transparent); font-size: 12.5px; font-weight: 600; letter-spacing: .02em; }
-.lang-ask span { grid-area: 1 / 1; justify-self: center; opacity: 0; transition: opacity .4s ease; }
-.lang-ask span.on { opacity: 1; }
-
 .lang-marks {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -206,3 +201,32 @@ html.lang-hold .page-loader { pointer-events: auto; }
    spaced out. */
 html.lang-hi :is(h1, h2, h3, h4, .mx-ph, .mxs-head h3, .mx-st-t b, .since-line strong) { line-height: 1.38 !important; }
 html.lang-hi body *:not(svg):not(svg *) { letter-spacing: normal !important; }
+
+.lang-wash {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 32% 25%, #80b5cc38, transparent 65%),
+    linear-gradient(145deg, transparent, #719e872b), var(--bg);
+}
+.lang-wash .lang-entry {
+  width: 220px;
+  text-align: center;
+  font-size: 24px;
+  padding: 20px;
+  cursor: default;
+}
+.lang-float.is-switching {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.lang-float.is-switching .lang-panel {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.lang-float.is-switching .lang-head { visibility: hidden; }
+.lang-float.is-switching .lang-entry { text-decoration: none; }

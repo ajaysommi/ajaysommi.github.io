@@ -199,7 +199,17 @@ const lawn = () => {
     const colour = ['#f9f0d3', '#edba62', '#e2948a', '#b295bb'][Math.floor(grnd() * 4)];
     flowers.push(`<use href="#twDaisy" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size})" style="--c:${colour}"/>`);
   }
-  return `<path d="${tufts.join(' ')}" class="tw-tuft"/><g class="tw-flowers">${flowers.join('')}</g>`;
+  const washes = [], sprays = [];
+  for (let i = 0; i < 112; i++) {
+    const x = Math.round(WORLD * grnd()), y = Math.round(488 + 104 * grnd());
+    const width = Math.round(26 + grnd() * 98);
+    washes.push(`M${x} ${y}q${width / 2}-8 ${width} 0l-17 1 8 1Q${x + width / 2} ${y + 4} ${x} ${y}z`);
+    const size = (.45 + grnd() * .58).toFixed(2);
+    const colour = ['#fff4cc', '#ecae44', '#d68879', '#ad8dc9'][i % 4];
+    sprays.push(`<use href="#twMeadowSpray" transform="translate(${x} ${y}) scale(${i % 2 ? '-' : ''}${size} ${size})" style="--c:${colour}"/>`);
+  }
+  return `<g class="tw-nohit"><path d="${washes.join('')}" fill="#fff2bd" opacity=".14"/>
+    <path d="${tufts.join(' ')}" class="tw-tuft"/><g class="tw-flowers">${flowers.join('')}${sprays.join('')}</g></g>`;
 };
 /* A big red gift bow (the picture) up on the hood, clear of the grille. */
 const bow = (cx, cy, w) => `<image href="assets/images/town/bow.webp" x="${(cx - w / 2).toFixed(1)}" y="${(cy - w * 0.799 * 0.6).toFixed(1)}" width="${w.toFixed(1)}" height="${(w * 0.799).toFixed(1)}" class="tw-bow"/>`;
@@ -379,7 +389,7 @@ const visitorCenter = () => {
       ${[2818, 2826, 2834, 2842, 2850, 2858, 2866, 2874, 2882].map((x, k) => `<circle cx="${x}" cy="${474 - (k % 2) * 1.6}" r="3.2" class="${k % 2 ? 'tw-leaf2' : 'tw-leaf'}"/><circle cx="${x + 1.2}" cy="${472.4 - (k % 2) * 1.6}" r="1.2" class="tw-flower" style="--c:${['#ff6b8b', '#ffd166', '#f8f4ea', '#c084fc'][k % 4]}"/>`).join('')}
       <rect x="2812" y="474" width="76" height="7" rx="1.2" class="tw-fbox"/>
       <rect x="3032" y="416" width="78" height="30" rx="2" class="tw-vcplaque"/>
-      <text x="3071" y="429" class="tw-vcplaque-t" text-anchor="middle">WELCOME</text><text x="3071" y="441" class="tw-vcplaque-t" text-anchor="middle">CENTER</text>
+      <text x="3071" y="429" class="tw-vcplaque-t" text-anchor="middle" data-sign-width="70">WELCOME</text><text x="3071" y="441" class="tw-vcplaque-t" text-anchor="middle" data-sign-width="70">CENTER</text>
       <rect x="3033" y="449" width="76" height="28" rx="2" class="tw-vctrim"/>
       <rect x="3036" y="452" width="70" height="22" rx="2" data-fracture-pane fill="#ffeac2" class="tw-nohit"/><rect x="3036" y="452" width="70" height="22" rx="2" data-fracture-pane data-fracture-layer="east" data-pane-grid="3071;" fill="url(#twVcGlazed)" mask="url(#twVcPane-east)" data-pane-holes="twVcHoles-east"/><g data-glass-layer="east" class="tw-nohit"></g><path d="M3071 452 V474" class="tw-mull"/>${sticker(3092, 455)}
       <rect x="3030" y="474" width="82" height="3.4" rx="1" class="tw-sill"/>
@@ -427,7 +437,7 @@ const visitorCenter = () => {
         <rect x="2575" y="395" width="194" height="50" rx="4" class="tw-wood-ln"/>
         <rect x="2579" y="399" width="186" height="42" rx="3" class="tw-wood-ln2"/>
         ${[[2574, 393.6], [2770, 393.6], [2574, 446.4], [2770, 446.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" class="tw-bolt"/>`).join('')}
-        <text x="2672" y="412" class="tw-wel-s tw-textsnow" text-anchor="middle">Welcome to</text><text x="2672" y="413" class="tw-wel-s" text-anchor="middle">Welcome to</text>
+        <text x="2672" y="412" class="tw-wel-s tw-textsnow" text-anchor="middle" data-sign-width="178">Welcome to</text><text x="2672" y="413" class="tw-wel-s" text-anchor="middle" data-sign-width="178">Welcome to</text>
         <text x="2672" y="440" class="tw-wel-b tw-wel-sh tw-nohit" text-anchor="middle" filter="url(#twTextSh)">SOMMIVILLE</text>
         <text x="2672.4" y="438.4" class="tw-wel-b tw-wel-edge" text-anchor="middle">SOMMIVILLE</text>
         <text x="2672" y="435.7" class="tw-wel-b tw-textsnow" text-anchor="middle">SOMMIVILLE</text><text x="2672" y="437" class="tw-wel-b" text-anchor="middle">SOMMIVILLE</text>
@@ -476,13 +486,25 @@ const garden = () => {
     ${lamp(edge(-1, 532) - 1, 532)}${lamp(edge(1, 532) + 1, 532)}${lamp(edge(-1, 572) - 1, 572)}${lamp(edge(1, 572) + 1, 572)}
     <!-- a bird bath, with a little bird on its rim -->
     <g transform="translate(${VC.c - 122} 556) scale(1.4)"><ellipse cx="0" cy="0" rx="9" ry="2" class="tw-carshadow"/><path d="M-5 0 h10 l-2 -3 h-6 z M-2 -3 h4 v-11 h-4 z" class="tw-bath"/><path d="M-11 -16 q11 7 22 0 z" class="tw-bath"/><ellipse cx="0" cy="-16" rx="9.4" ry="1.6" class="tw-bathwater"/>
-      <g transform="translate(7 -17.4)"><ellipse cx="0" cy="-2" rx="2.6" ry="2" class="tw-bird"/><circle cx="2" cy="-3.6" r="1.4" class="tw-bird"/><path d="M3.2 -3.8 l1.4 .4 l-1.4 .5 z" class="tw-beak"/><path d="M-2.2 -2 l-2 -1" class="tw-birdtail"/></g></g>
+      <path d="M-1-4v-8m-6-4q3-1 7-.5m-4 1.2h6" fill="none" stroke="#fff5d7" stroke-width=".68"/>
+      <path d="M-2-12h4l1 1h-6zm-2 10h8l.6 1h-9z" fill="#66717b"/>
+      <g transform="translate(6 -17) scale(1.24)">
+        <path d="M-1-1v1.5m2-1.5V.5" stroke="#4c392b" stroke-width=".4"/>
+        <path d="M-6-4l4 1Q0-4 1-5Q4-6 3-2Q2 1-2-1Z" class="tw-bird"/>
+        <path d="M-4-3Q-1-4 1-2Q0-1-2-1.5Z" fill="#784335"/>
+        <path d="M3-4l1.8.6L3-3Z" class="tw-beak"/><circle cx="2.1" cy="-4" r=".42" fill="#251f24"/>
+      </g></g>
     <!-- a sundial in a ring of flowers -->
     <ellipse cx="${VC.c + 126}" cy="552" rx="19" ry="6.4" class="tw-soil"/>${ring}
     <g transform="translate(${VC.c + 126} 552)"><path d="M-2.6 0 h5.2 v-10 h-5.2 z" class="tw-bath"/><ellipse cx="0" cy="-10.6" rx="6" ry="1.6" class="tw-dial"/><path d="M0 -10.6 l2.6 -3.2 v3" class="tw-gnomon"/></g>
     <!-- the butterfly: it flutters about the flowers, then leaves -->
     <g class="tw-bfly tw-nohit" aria-hidden="true"><g class="tw-bfly-path"><g class="tw-bfly-bob">
-      <g class="tw-bfly-w"><path d="M0 0 C-5 -6 -9 -3 -6 1 C-8 4 -4 6 0 1 Z" class="tw-bfly-wing"/><path d="M0 0 C5 -6 9 -3 6 1 C8 4 4 6 0 1 Z" class="tw-bfly-wing"/></g>
+      <g class="tw-bfly-w">${[-1, 1].map(side => `<g transform="scale(${side} 1)">
+        <path d="M0 0C5-7 9-5 6 .6C8 4 4 6 0 1Z" class="tw-bfly-wing"/>
+        <path d="M.5.4Q2-2 5-3L4-.7ZM1 1l4-.2Q5 4 1 1" fill="#7dc9d5"/>
+        <circle cx="5.9" cy="-2.3" r=".55" fill="#ffedb5"/><circle cx="4.9" cy="2.6" r=".6" fill="#ffd684"/>
+      </g>`).join('')}</g>
+      <path d="M-1.8-3.5Q0-3 0-1Q0-3 1.8-3.5" fill="none" stroke="#243349" stroke-width=".38"/>
       <path d="M0 -2.4 V2.6" class="tw-bfly-body"/></g></g></g>
   </g>`;
 };
@@ -490,22 +512,32 @@ const garden = () => {
 /* The way to the classic portfolio: a bus stop for the Classic Line. */
 const busStop = () => `
     <a href="classic.html" class="tw-exit" aria-label="Take the Classic Line to the classic portfolio" transform="translate(30 104)">
+      <path d="M3137 486q48-5 108-2l40 2-46 4h-93Z" fill="#273835" opacity=".23" class="tw-nohit"/>
+      <path d="M3141 409Q3190 396 3243 409Z" fill="#426663" stroke="#29363a" stroke-width="1.5"/>
+      <path d="M3155 407q35-7 72 0m-52-1-2 2m19-4v4m16-3 2 3" fill="none" stroke="#c4d4ae" stroke-width=".9"/>
       <rect x="3142" y="408" width="100" height="8" rx="2" class="tw-shelter"/>
       <path d="M3144 410h96m-89 1v3m9-3v3m9-3v3m9-3v3m9-3v3m9-3v3m9-3v3m9-3v3m9-3v3" stroke="#ddc997" stroke-width=".85" opacity=".7" fill="none"/>
       <rect x="3148" y="416" width="4" height="70" class="tw-shelter"/><rect x="3232" y="416" width="4" height="70" class="tw-shelter"/>
       <rect x="3152" y="418" width="80" height="58" class="tw-shglass"/>
+      <path d="M3152 416h13l-13 13zm80 0h-13l13 13z" fill="#354548"/>
+      <path d="M3149 417v67m84-67v67" stroke="#e4d8b7" opacity=".55"/>
+      <path d="M3145 486v-4h10v4zm84 0v-4h10v4zm33 0v-4h12v4z" fill="#394044"/>
       <path d="M3154 419h77l-12 9h-66z" fill="#485b5a" opacity=".22"/><path d="M3155 446l17-25h3l-20 31zm60 28 15-25v5l-12 20z" fill="#fff4dd" opacity=".48"/>
-      <rect x="3160" y="424" width="64" height="38" rx="2" class="tw-poster"/>
-      <text x="3192" y="434" class="tw-poster-t" text-anchor="middle">CLASSIC LINE</text>
+      <rect x="3156" y="424" width="72" height="38" rx="2" class="tw-poster"/>
+      <text x="3192" y="434" class="tw-poster-t" text-anchor="middle" data-sign-width="60">CLASSIC LINE</text>
       <path d="M3168 448 H3214" class="tw-route"/>${[3168, 3184, 3200, 3214].map((x, i) => `<circle cx="${x}" cy="448" r="${i === 3 ? 3.2 : 2.2}" class="tw-route-st${i === 3 ? ' end' : ''}"/>`).join('')}
-      <text x="3192" y="458" class="tw-poster-s" text-anchor="middle">to the Classic Portfolio</text>
+      <text x="3192" y="458" class="tw-poster-s" text-anchor="middle" data-sign-width="60">to the Classic Portfolio</text>
       <rect x="3158" y="468" width="68" height="3.4" rx="1" class="tw-bench"/><rect x="3162" y="471" width="2.4" height="15" class="tw-bench"/><rect x="3219" y="471" width="2.4" height="15" class="tw-bench"/>
+      <path d="M3159 466h66v3h-66zM3159 471h66v2h-66z" fill="#553527"/>
+      <path d="M3159 467h65m-64 2h49" stroke="#dda669" stroke-width="1.2"/>
+      <path d="M3163 484v-10l11 1m46 9v-10l-11 1" fill="none" stroke="#364242" stroke-width="2"/>
       <rect x="3266" y="370" width="4" height="116" class="tw-pole"/>
-      <circle cx="3268" cy="370" r="15" class="tw-bus-sign"/><text x="3268" y="374" class="tw-bus-t" text-anchor="middle">BUS</text>
+      <path d="M3267 379v103" stroke="#fff4d5" opacity=".54"/>
+      <circle cx="3268" cy="370" r="15" class="tw-bus-sign"/><text x="3268" y="374" class="tw-bus-t" text-anchor="middle" data-sign-width="24">BUS</text>
       <rect x="3238" y="390" width="60" height="44" rx="4" class="tw-bus-plate"/>
-      <text x="3268" y="401" class="tw-bus-r" text-anchor="middle">ROUTE C</text>
-      <text x="3268" y="414" class="tw-bus-n" text-anchor="middle">Classic</text>
-      <text x="3268" y="426" class="tw-bus-n" text-anchor="middle">Portfolio ↗</text>
+      <text x="3268" y="401" class="tw-bus-r" text-anchor="middle" data-sign-width="53">ROUTE C</text>
+      <text x="3268" y="414" class="tw-bus-n" text-anchor="middle" data-sign-width="53">Classic</text>
+      <text x="3268" y="426" class="tw-bus-n" text-anchor="middle" data-sign-width="53">Portfolio ↗</text>
     </a>`;
 
 /* The garage, with my Civic out front. The car is the picture with its hood
@@ -739,6 +771,13 @@ const bench = () => `
     <rect x="3797" y="406" width="256" height="48" rx="2" class="tw-workshop-frame"/>
     <rect x="3800" y="408" width="250" height="44" rx="2" class="tw-peg"/>
     <rect x="3800" y="408" width="250" height="44" rx="2" fill="url(#twPegHoles)" class="tw-nohit"/>
+    <rect x="3774" y="398" width="300" height="88" fill="url(#twEnamel)" class="tw-nohit"/>
+    <path d="M3775 400h298v6l-298 10Z" fill="#4b3022" opacity=".24" class="tw-nohit"/>
+    ${[3781,4066].map(x => `<g transform="translate(${x} 403)" class="tw-nohit">
+      <path d="M-1 0h2v9l5 4v2H-6v-2l5-4Z" fill="#384442"/>
+      <path d="M-4 15h8q-1 6-4 6t-4-6" fill="#ffdb86"/><path d="M-3 16h5" stroke="#fff8df"/>
+      <path d="M-4 15h8l10 28h-28Z" fill="url(#twGarageLight)" opacity=".55"/>
+    </g>`).join('')}
     <g class="tw-tools">
       <path d="M3803 410h244m-244 40h244" class="tw-workshop-light"/>
       <path d="M3814 412q0-3 2-3m16 4q0-3 2-3m30 4q0-3 2-3m65 8q0-5 2-5m15 5q0-4 2-4m46 17v5m40-5v5" class="tw-workshop-dark"/>
@@ -1206,6 +1245,7 @@ const svg = `<div class="tw-scene" role="group" aria-label="Sommiville, an illus
       ${[[680,177,.94],[1130,128,.88],[1390,214,.52],[1870,164,.94],[240,218,.7]].map(([x,y,k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 0q34-4 61-2t64-2m-89 8q24-1 46-3m39-7 25-2"/>`).join('')}
     </g>
     <ellipse class="tw-night tw-warmglow" cx="${WORLD / 2}" cy="470" rx="${WORLD}" ry="210" fill="url(#twWarm)"/>
+    <g class="tw-dayonly tw-nohit">${[[168,237,.64],[611,146,.86],[1280,227,.7],[1750,107,.9],[2190,236,.65],[2630,156,.74]].map(([x,y,k]) => `<use href="#twSwifts" transform="translate(${x} ${y}) scale(${k})"/>`).join('')}</g>
     <path class="tw-range-back" d="${HILLS.far}" transform="translate(-60 -21)"/>
     <path class="tw-mtn2" d="${HILLS.far}"/>
     <path class="tw-mtn2-sh" d="${HILLS.farShade}"/>
@@ -1229,6 +1269,13 @@ const svg = `<div class="tw-scene" role="group" aria-label="Sommiville, an illus
     <rect class="tw-sidewalk" x="-800" y="600" width="${WORLD + 1600}" height="14"/>
     <rect class="tw-curb" x="-800" y="613" width="${WORLD + 1600}" height="3"/>
     <rect class="tw-road" x="-800" y="616" width="${WORLD + 1600}" height="400"/>
+    <rect x="-800" y="600" width="${WORLD + 1600}" height="14" fill="url(#twEnamel)"/>
+    <rect x="-800" y="616" width="${WORLD + 1600}" height="12" fill="url(#twEaveShadow)"/>
+    <path d="M-800 601H${WORLD+800}M-800 615H${WORLD+800}" stroke="#fff0ce" opacity=".42"/>
+    ${[178,713,1486,2148,2791,3238,3956,4686].map(x => `<g transform="translate(${x} 618)" class="tw-nohit">
+      <path d="M-14 0h28l3 6h-34Z" fill="#30343b" stroke="#898482" stroke-width=".7"/>
+      <path d="M-12 1l-1 4m4-4-.7 4M-6 1l-.4 4M-3 1v4M0 1v4M3 1v4M6 1l.4 4M9 1l.7 4M12 1l1 4" stroke="#747774" stroke-width="1.3"/>
+    </g>`).join('')}
     <rect x="-800" y="600" width="${WORLD + 1600}" height="100" fill="url(#twStoneFleck)" opacity=".38" class="tw-nohit"/>
     <path class="tw-lane" d="M-800 633 H${WORLD + 800} M-800 637 H${WORLD + 800}"/>
     <!-- the sidewalk in slabs, a crack here and there; the road patched, cracked and potholed, with one manhole -->
@@ -1326,10 +1373,13 @@ const svg = `<div class="tw-scene" role="group" aria-label="Sommiville, an illus
       <g class="tw-door-fractures tw-nohit"></g><path d="M776 426 V482" class="tw-mullp"/>${sticker(661, 437, 11, 'twShowroomHoles')}
 
       <rect x="904" y="284" width="230" height="198" class="tw-facade2 tw-fo"/>
+      <rect x="905" y="285" width="228" height="46" fill="url(#twEnamel)" class="tw-nohit"/>
+      <path d="M905 286h228m-226 20h224" stroke="#fffdf5" opacity=".65"/>
+      <path d="M910 311h42m-42 4h33m-33 4h24m194-8h-42m42 4h-33m33 4h-24" stroke="#586778" stroke-width="1.3" opacity=".42"/>
       <g class="tw-nohit">
         <path d="M905.2 285.2h57v19h-57z M1020 305h56v24h-56z" fill="#fff" opacity=".12"/>
         <path d="M962 285.2v44.8m58-44.8v44.8m56-44.8v44.8m-170.8-25h227.6" fill="none" stroke="#65717c" stroke-opacity=".48" stroke-width=".7"/>
-        <text x="1019" y="323.4" font-family="var(--font-sans)" font-size="18" font-style="italic" font-weight="850" letter-spacing=".2" text-anchor="middle" fill="#343b44">SERVICE</text>
+        <text x="1019" y="323.4" font-family="var(--font-sans)" font-size="18" font-style="italic" font-weight="850" letter-spacing=".2" text-anchor="middle" fill="#343b44" data-sign-width="132">SERVICE</text>
       </g>
       <rect x="905.2" y="330" width="227.6" height="8" fill="#b7444a"/>
       <path d="M905.2 337.4h227.6v6.6H905.2z" fill="#31363c" class="tw-nohit"/>
@@ -1388,6 +1438,10 @@ const svg = `<div class="tw-scene" role="group" aria-label="Sommiville, an illus
     <path d="M914 482 H1124 L1147 600 H900 Z" class="tw-drive"/>
     <!-- the drive into the service bay: concrete slabs, tyre tracks, a couple of oil spots -->
     <path d="M914 482 H1124 L1147 600 H900 Z" fill="url(#twConcrete)" class="tw-nohit"/>
+    <path d="M914 482H1124L1131 518H910Z" fill="url(#twEaveShadow)" opacity=".65" class="tw-nohit"/>
+    <g class="tw-nohit" fill="none">
+      <path d="M920 488l-9 102h13m194-102 17 102h-14" stroke="#fff3c9" stroke-width="2" opacity=".76"/>
+    </g>
     <path d="M907.5 520 H1131.4 M903.3 560 H1139 M1019 482 V600" class="tw-joint"/>
     ${[[470, 492, .62], [512, 494, .56], [548, 492, .5], [688, 492, .55], [731, 493, .58], [822, 492, .58], [890, 493, .55]].map(([x, y, k]) => bush(x, y, k)).join('')}
     ${bush(666, 510, .8)}${bush(714, 506, .85)}${bush(866, 508, .9)}
@@ -1531,12 +1585,18 @@ const svg = `<div class="tw-scene" role="group" aria-label="Sommiville, an illus
       <g class="tw-night tw-hallglow tw-nohit"><ellipse cx="3910" cy="494" rx="420" ry="22" fill="url(#twVcLight)"/></g>
       ${Array.from({ length: 21 }, (_, k) => 3516 + k * 39).filter((x) => x < 4046 || x > 4108).map((x, k) => bush(x, 500, .6 + (k % 3) * 0.08)).join('')}
       <path d="M3677 552c2-13 22-15 41-19 26-9 44-5 66-8 24-3 44 3 61 3 32 1 58 9 70 15 13 8 4 17-15 21-22 3-35 9-58 11-34 6-62 3-90 1-32-1-55-7-66-13q-11-4-9-11z" class="tw-pondbank"/>
-      <path d="M3686 552q7-10 32-14c24-8 46-5 69-8 30-2 40 3 62 3 24 1 45 6 57 13 11 7-8 15-27 18-30 5-46 11-78 11-37 1-75-2-95-9q-24-6-20-14z" class="tw-pond"/>
+      <defs><path id="twPondOutline" d="M3686 552q7-10 32-14c24-8 46-5 69-8 30-2 40 3 62 3 24 1 45 6 57 13 11 7-8 15-27 18-30 5-46 11-78 11-37 1-75-2-95-9q-24-6-20-14z"/></defs>
+      <use href="#twPondOutline" class="tw-pond"/>
+      <use href="#twPondOutline" fill="url(#twWaterWash)"/>
+      <path d="M3723 543q37-11 78-11l-7 4 27 1-49 3 8 2-49 3 15-4zm101-7q46-2 71 10l-26-2 13 3-43-5 11-3z" fill="#203f46" opacity=".24"/>
+      <path d="M3706 551l13-1m20-3 21-2m-26 16 9 1m30 6q17 2 35 0m8-2h9m20-19 20 1m6 5 23-1m-32 11 13-2" fill="none" stroke="#f5f5cf" stroke-linecap="round" opacity=".76"/>
       <path d="M3695 554q13-13 42-16 25-2 48-5m-79 26q15 5 34 5m75 6q26-.7 44-6m6-25 20 4" class="tw-water-line"/>
       ${[[3693,555,1],[3710,542,.67],[3889,563,.89],[3907,551,.76]].map(([x,y,k]) => `<g transform="translate(${x} ${y}) scale(${k})" class="tw-nohit"><path d="M0 0q-3-8-7-8 4 1 6 8-1-12-3-16 4 4 5 16 2-12 6-14-3 6-4 14 4-7 7-8-3 4-6 8z" fill="#59795c"/><path d="M1-2l-1-12m3 13 2-16" stroke="#657254" stroke-width=".8"/><path d="m0-14-.4-3m5.4 0 .45-3.2" stroke="#926849" stroke-width="2" stroke-linecap="round"/></g>`).join('')}
       ${[[3720, 556, 6], [3860, 560, 5], [3902, 548, 4.4]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.5}" class="tw-lily"/><path d="M${x} ${y} l${r * 0.9} ${-r * 0.2}" class="tw-lily-cut"/>`).join('')}
-      <circle cx="3862" cy="558.6" r="1.6" class="tw-flower" style="--c:#ff9ec4"/>
-      <ellipse cx="3684" cy="546" rx="12" ry="7" class="tw-rock"/><ellipse cx="3916" cy="566" rx="11" ry="6" class="tw-rock"/><ellipse cx="3876" cy="532" rx="9" ry="5" class="tw-rock"/>
+      <use href="#twWaterBloom" transform="translate(3862 559) scale(.82)"/>
+      <use href="#twWaterBloom" transform="translate(3731 550) scale(.66)"/>
+      <use href="#twWaterBloom" transform="translate(3759 565) scale(.9)"/>
+      ${[[3684,546,1],[3697,550,.48],[3916,566,.92],[3904,569,.42],[3876,532,.75],[3865,533,.37],[3750,575,.52],[3761,576,.32]].map(([x,y,k]) => `<use href="#twShoreStone" transform="translate(${x} ${y}) scale(${k})"/>`).join('')}
       ${[3690, 3696, 3702, 3908, 3914, 3920].map((x, k) => `<path d="M${x} ${560 - (k % 3)} q${k % 2 ? 2 : -2} -14 ${k % 2 ? 1 : -1} -24" class="tw-reed"/><rect x="${x + (k % 2 ? 0.4 : -2.4)}" y="${531 - (k % 3)}" width="2.4" height="7" rx="1.2" class="tw-cattail"/>`).join('')}
       <g class="tw-ripples"><ellipse class="tw-anim" cx="3804" cy="555" rx="20" ry="5"/><ellipse class="tw-anim" cx="3804" cy="555" rx="20" ry="5" style="animation-delay:-1.6s"/></g>
       <g transform="translate(3696 3)"><g class="tw-gator" transform="translate(-10 26)">
@@ -1595,11 +1655,23 @@ const svg = `<div class="tw-scene" role="group" aria-label="Sommiville, an illus
       <!-- thick cables from the sign, coiled on the grass, up into HiPerGator -->
       ${[0, 1, 2, 3].map((k) => { const o = k * 2.4, c = ['#1b1d22', '#2a4fa8', '#c2410c', '#3a3d46'][k]; return `<path d="M${3450 + o * 0.4} ${514 - o} C${3466 + o} ${520 - o * 0.4} ${3482 + o} ${516 - o} ${3478 + o * 0.6} ${504 - o * 0.2} C${3474} ${494} ${3461 - o * 0.4} ${497 + o * 0.2} ${3464} ${506 + o * 0.3} C${3467 + o * 0.3} ${514} ${3481 + o} ${508} ${3470 + o} ${486}" class="tw-hcable" style="--c:${c}"/><path d="M${3398 - o * 0.4} ${514 - o} C${3384 - o} ${521} ${3372 - o} ${514} ${3380 - o * 0.4} ${505} C${3388} ${497} ${3396 + o * 0.2} ${504} ${3389} ${510} C${3382} ${515} ${3374 - o * 0.6} ${502} ${3380 + o} ${486}" class="tw-hcable" style="--c:${c}"/>`; }).join('')}
       <path d="M3471 499 l5.6 1.6 M3383.6 497.6 l-5 2.2" class="tw-ziptie"/>
-      <path d="M3383 536 l3 -10 h76 l3 10 z" class="tw-planter2"/><path d="M3386 530 h76" class="tw-brick-l"/>
-      ${[3389, 3397, 3406, 3442, 3451, 3459].map((x, k) => `<circle cx="${x}" cy="${525 - (k % 2)}" r="${3 + (k % 2)}" class="${k % 2 ? 'tw-leaf2' : 'tw-leaf'}"/>`).join('')}
-      <rect x="3393" y="480" width="62" height="46" rx="3.6" class="tw-fics-slab"/>
-      <rect x="3393" y="480" width="62" height="3.6" rx="1.6" class="tw-fics-top"/>
-      <rect x="3396.6" y="486.4" width="54.8" height="25" rx="2.4" class="tw-fics-inset"/>
+      <path d="M3386 534l6-10h64l6 10v2h-76z" fill="#29333e" stroke="#192330"/>
+      <path d="M3388 532l5-7h62l5 7z" fill="#647489"/>
+      <path d="M3392 530h64m-64 4h64" stroke="#aab5bd" stroke-width=".55"/>
+      <path d="M3394 528h60" stroke="#25354b" stroke-width="2" stroke-dasharray="2 1"/>
+      <path d="M3393 484l4-4h54l4 4v38l-4 4h-54l-4-4z" class="tw-fics-slab"/>
+      <path d="M3394 485l4-4h52l4 4v37l-3 3h-54l-3-3z" fill="url(#twEnamel)"/>
+      <g fill="none" stroke="#efa054" stroke-width=".55">
+        <path d="M3396 484h10l2-2h10m-15 2 2 1h10m37-1h-10l-2-2h-10m15 2-2 1h-10"/>
+        <path d="M3396 522h9l2 2h11m-8-2h5m37 0h-9l-2 2h-11m8-2h-5"/>
+      </g>
+      ${[3397,3451].map(x => `<g transform="translate(${x} 483)">
+        <circle r=".85" fill="#bac6ce"/><circle cy="40" r=".85" fill="#bac6ce"/>
+        <path d="M0 5v24" stroke="#86acd3" stroke-dasharray="1 2"/>
+      </g>`).join('')}
+      <path d="M3420 483h8" stroke="#102544" stroke-width="3"/>
+      <path d="M3421 483h6" stroke="#87edc3" stroke-width="1.4" stroke-dasharray="1.2 1"/>
+      <rect x="3399" y="486.4" width="50" height="25" rx="2.4" class="tw-fics-inset"/>
       <image href="assets/logos/opt/fics.webp" x="3403" y="487.6" width="42" height="22.6" preserveAspectRatio="xMidYMid meet"/>
       <text x="3424" y="519.6" class="tw-fics-t" text-anchor="middle">CYBERSECURITY RESEARCH</text>
     </g>`)}
@@ -1691,6 +1763,7 @@ const html = `<!-- town:start -->
                 if (!wide.matches) return;
                 source.insertAdjacentHTML('beforebegin', source.textContent);
                 source.remove();
+                document.dispatchEvent(new Event('town:signs-mounted'));
                 wide.removeEventListener('change', mount);
               };
               if (wide.matches) mount();

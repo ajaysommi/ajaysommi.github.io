@@ -1,9 +1,9 @@
 // Print a new valley study on the opening paper each visit.
 (() => {
   const paper = document.querySelector('.town-paint-paper');
-  if (!paper || !matchMedia('(min-width: 720px)').matches) return;
-  const loader = paper.parentElement;
-  if (loader.matches('.is-flying, .is-done')) return;
+  if (!matchMedia('(min-width: 720px)').matches) return;
+  const loader = paper?.parentElement;
+  if (loader?.matches('.is-flying, .is-done')) return;
   const between = (a, b) => a + Math.random() * (b - a);
   const svg = (parent, tag, attributes) => {
     const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -52,9 +52,11 @@
       ctx.stroke();
     }
     const linen = `url("${cloth.toDataURL()}")`;
-    loader.style.setProperty('--paint-linen', linen);
+    loader?.style.setProperty('--paint-linen', linen);
     document.querySelector('.tw-stage')?.style.setProperty('--town-linen', linen);
   }
+
+  if (!loader) return;
 
   // The slope is shared by all ink layers within a corner. Spacing varies
   // along the slope so the lowland, ridge and bank separate and meet again.

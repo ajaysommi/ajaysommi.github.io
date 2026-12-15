@@ -410,7 +410,7 @@ const onScrollFrame = (() => {
      hair past its final shape and settles (a pixel, no more). Driven by the
      clock, frame by frame, and set to its final shape by a timer as well. */
   const smilePath = el.querySelector('.m-load-smile path');
-  const SMILE_MS = 900;
+  const SMILE_MS = 800;
   const SMILE = [[0, 5.5, 5.5], [.38, -10.67, 40.67], [.66, -9.83, 37.5], [1, -10, 38]];   // time, ends, control
   const SMILE_EASE = [bezier(.3, 0, .25, 1), bezier(.45, 0, .55, 1), bezier(.45, 0, .55, 1)];
   const smileAt = (p) => {
@@ -469,9 +469,9 @@ const onScrollFrame = (() => {
     /* On a desktop the mark is drawn into the logo like a window into the Dock,
        gently (see flyPieces); on a phone it flies as one soft body (see flySoft). */
     const phone = matchMedia('(max-width: 719px)').matches;
-    const BLINK = 470, HOLD = 75, FLIGHT = 835;     // (FLIGHT times the page's pieces settling in)
+    const BLINK = 400, HOLD = 60, FLIGHT = 720;     // (FLIGHT times the page's pieces settling in)
     const TS = BLINK + HOLD;                 // when the flight begins
-    const MOVE = 730, SETTLE = phone ? 240 : 100, XFADE = 100;
+    const MOVE = 620, SETTLE = phone ? 240 : 100, XFADE = 100;
     const T_LAND = TS + MOVE + SETTLE - 100; // the mark has arrived, and any wobble has all but died
     /* The handover is not a crossfade. Two half transparent copies of the same
        logo never add up to one solid one, so a crossfade dips: the logo
@@ -919,11 +919,11 @@ const onScrollFrame = (() => {
     if (!smilePath || reduced) { r(); return; }
     el.classList.add('is-smiling');
     bendSmile();
-    setTimeout(r, 350);
+    setTimeout(r, 300);
   });
   /* The flight is prepared as soon as the bar and the mark are done, before
      the smile, while nothing on the page is moving. */
-  Promise.all([built, fonts, markDone, barDone]).then(() => {
+  const assetsReady = Promise.all([built, fonts, markDone, barDone]).then(() => {
     const paintedTown = !reduced && matchMedia('(min-width: 720px)').matches && prepareTown();
     if (paintedTown) {
       /* The town's pictures along the opening pan arrive and decode behind the
@@ -932,26 +932,14 @@ const onScrollFrame = (() => {
       const art = el.townArt ? Promise.race([el.townArt, new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve();
       return art.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     }
-  })
-    /* A language chosen on the loading screen (i18n.js) is laid over the page
-       before it shows; on a first visit the screen waits here for the choice.
-       The flight is built after it, from where the nav sits in that language. */
-    .then(() => window.SiteI18N && window.SiteI18N.gate())
+  });
+  // Bound asset preparation only. A timeout must never start a second flight
+  // or skip the language gate, the completed bar, or the smile.
+  const assetLimit = el.querySelector('.town-paint-paper') ? 6500 : 4000;
+  Promise.race([assetsReady, new Promise(resolve => setTimeout(resolve, assetLimit))])
+    .then(() => window.SiteI18N?.gate())
     .then(() => { prepare(); return new Promise(resolve => requestAnimationFrame(resolve)); })
     .then(smile).then(finish);
-
-  // Hard cap so a hung asset can never trap the visitor behind the overlay
-  // (a little longer where the town's pictures are being readied behind it).
-  const townFirst = !reduced && !!el.querySelector('.town-paint-paper') && matchMedia('(min-width: 720px)').matches;
-  // (Not while a language is being chosen; once it is, the usual way out has a moment first.)
-  let heldForLanguage = false;
-  const cap = () => {
-    const i18n = window.SiteI18N;
-    if (i18n && i18n.holding) { heldForLanguage = true; setTimeout(cap, 400); return; }
-    if (heldForLanguage) { heldForLanguage = false; setTimeout(cap, 3000); return; }
-    (i18n ? Promise.race([i18n.gate(), new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve()).then(lift);
-  };
-  setTimeout(cap, townFirst ? 6500 : 4000);
 })();
 
 /* ==========================================================================

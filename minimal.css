@@ -1310,13 +1310,13 @@
     border-radius: inherit;
     background: var(--ink);
     transform: translateX(-100%);
-    animation: m-line-fill 1.55s .1s forwards;
+    animation: m-line-fill 1.3s .1s forwards;
   }
   /* The fill sets off steadily and races into the end. At the impact the
      bar's right end stretches out as the bar squashes, then it swells, the
      fill rebounds, and a second, smaller wobble follows before it settles.
      The left end stays put throughout. */
-  .m-load-line { animation: m-line-hit 1.55s .1s both; }
+  .m-load-line { animation: m-line-hit 1.3s .1s both; }
 
   /* Once the bar has settled it turns into a smile: a curved line drawn in
      the same ink and thickness, sitting exactly over the full bar, takes its
@@ -1781,7 +1781,8 @@ html.js .pc-slot .jcard { background: color-mix(in oklab, var(--surface-solid) 9
   .m-load-line { --lw: 120px; height: 9px; }
   .m-load-bar { margin-top: 25px; }
   /* The phone bar is shorter, so the same motion runs a touch longer. */
-
+  .m-load-line,
+  .m-load-line i { animation-duration: 1.4s; }
 }
 
 /* The home mark in the bar, pressed: the same assembly as the loading
@@ -2361,6 +2362,17 @@ header.nav .brand-mark svg.brand-aj { overflow: visible; }
 /* Lightly etched contours on the abstract paper shapes. They move with
    their parent, so scrolling does not need another animation layer. */
 .m-field .m-quarter, .m-field .m-disc {
-  background-image: repeating-radial-gradient(ellipse at 10% 112%, transparent 0 20px, color-mix(in srgb, var(--ink) 6%, transparent) 20.5px 21px, transparent 21.6px 32px);
+  background-image:
+    repeating-radial-gradient(ellipse at 10% 112%, transparent 0 19px, color-mix(in srgb, var(--ink) 8%, transparent) 20px, transparent 21px 32px),
+    linear-gradient(145deg, color-mix(in srgb, #78a7a1 18%, transparent), transparent 57%, color-mix(in srgb, #daa064 14%, transparent));
+  box-shadow: inset 0 1px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.m-field .m-orbit::after {
+  content: '';
+  position: absolute;
+  top: 15%; left: 14%;
+  width: 7%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #efd39e, #c58062 76%);
+  opacity: .68;
 }
 .m-field .m-ring { outline: 1px solid color-mix(in srgb, var(--m-line) 55%, transparent); outline-offset: 6px; }

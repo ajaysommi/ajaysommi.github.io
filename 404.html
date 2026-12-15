@@ -42,7 +42,10 @@
       display: grid;
       place-items: center;
       padding: 24px 16px;
-      background: var(--bg);
+      background:
+        radial-gradient(ellipse at 50% 40%, transparent 28%, var(--bg) 76%),
+        radial-gradient(circle, color-mix(in srgb, var(--ink) 9%, transparent) .8px, transparent 1px) center / 22px 22px,
+        var(--bg);
       color: var(--ink);
       font-family: Geist, system-ui, -apple-system, sans-serif;
       text-align: center;
@@ -104,8 +107,8 @@
       .aj .tear { animation: none; opacity: 1; transform: translateY(6px); }
     }
   </style>
-  <link rel="stylesheet" href="/i18n.css?v=21" />
-  <script src="/i18n.js?v=20" defer></script>
+  <link rel="stylesheet" href="/i18n.css?v=23" />
+  <script src="/i18n.js?v=25" defer></script>
 </head>
 <body>
   <main>

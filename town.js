@@ -120,7 +120,11 @@
   measure();
   // Everyone starts at the visitor center; work is to the left, what I've built to the right.
   const homeX = () => clamp(D.home - vw / 2, 0, Math.max(0, WORLD - vw));
-  camX = homeX();
+  const returnX = window.SiteI18N?.returnX;
+  camX = returnX == null ? homeX() : clamp(returnX, 0, Math.max(0, WORLD - vw));
+  document.addEventListener('town:save-language-position', () => {
+    try { sessionStorage.setItem('town-lang-x', String(camX)); } catch {}
+  });
   let vb = view(), anim = 0, cur = null;
   let focusedPointerMatrix = null;
   const nameOf = (r) => (r.school ? 'University of Florida' : r.short);
@@ -1112,19 +1116,7 @@ onmessage = async ({ data: j }) => {
     });
     mo.observe(loader, { attributes: true, attributeFilter: ['class'] });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    // (not while the loading screen waits for a language: i18n.js marks that
-    // with lang-hold, and the 7.5 s start over again once it's chosen)
-    const late = () => {
-      const root = document.documentElement;
-      if (root.classList.contains('lang-hold')) {
-        new MutationObserver((_, mo) => { if (!root.classList.contains('lang-hold')) { mo.disconnect(); setTimeout(late, 7500); } })
-          .observe(root, { attributes: true, attributeFilter: ['class'] });
-        return;
-      }
-      begin(); startBar();
-    };
-    setTimeout(late, 7500);
-  } else { startBar(); lampsOn(); setTimeout(() => hint(), 700); setTimeout(flyAway, 1600); setTimeout(bakeAhead, 2500); }
+  } else { startBar(); lampsOn(); if (returnX == null) setTimeout(hint, 700); setTimeout(flyAway, 1600); setTimeout(bakeAhead, 2500); }
 
   /* ---------------------------------------------------------- how to get around */
   // Once the street has settled, a small card in the middle shows how to

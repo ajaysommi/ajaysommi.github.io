@@ -37,9 +37,6 @@
     ['hi', 'हिन्दी', 'नमस्ते'],
     ['zh', '中文', '你好'],
   ];
-  // what the picker says, in each of its languages, one after another
-  var ASK = ['Choose a language', 'Elige un idioma', 'Choisissez une langue', 'Sprache wählen',
-    'भाषा चुनें', '选择语言'];
   var VERSION = '3';
   var STORE = 'site-lang';
   var SVGNS = 'http://www.w3.org/2000/svg';
@@ -293,6 +290,55 @@
     if (document.readyState !== 'loading') done();
     else document.addEventListener('DOMContentLoaded', done, { once: true });
   });
+  // Lines are translated as a pair where a painted sign spans two rows.
+  var signCopy = {
+    "Welcome to": ["Te damos la bienvenida a", "Bienvenue à", "Willkommen in", "स्वागत है", "欢迎来到"],
+    "POP. 1": ["HAB. 1", "1 HAB.", "1 EINW.", "आबादी १", "人口 1"],
+    "WELCOME": ["CENTRO DE", "CENTRE", "BESUCHER", "स्वागत", "游客"],
+    "CENTER": ["BIENVENIDA", "D’ACCUEIL", "ZENTRUM", "केंद्र", "中心"],
+    "SERVICE": ["SERVICIO", "ATELIER", "WERKSTATT", "सर्विस", "维修服务"],
+    "CLASSIC LINE": ["LÍNEA CLÁSICA", "LIGNE CLASSIQUE", "KLASSIKLINIE", "क्लासिक लाइन", "经典专线"],
+    "to the Classic Portfolio": ["al portafolio clásico", "vers le portfolio classique", "zum klassischen Portfolio", "क्लासिक पोर्टफ़ोलियो तक", "前往经典作品集"],
+    "BUS": ["BUS", "BUS", "BUS", "बस", "公交"],
+    "ROUTE C": ["RUTA C", "LIGNE C", "LINIE C", "मार्ग C", "C 线"],
+    "Classic": ["Portafolio", "Portfolio", "Klassisches", "क्लासिक", "经典"],
+    "Portfolio ↗": ["clásico ↗", "classique ↗", "Portfolio ↗", "पोर्टफ़ोलियो ↗", "作品集 ↗"],
+  };
+  function translateSigns() {
+    var column = ['es', 'fr', 'de', 'hi', 'zh'].indexOf(applied);
+    if (column < 0) return;
+    var signs = document.querySelectorAll('.tw-scene text[data-sign-width]');
+    signs.forEach(function (sign) {
+      var key = sign.dataset.signSource || sign.textContent;
+      sign.dataset.signSource = key;
+      var translation = signCopy[key][column];
+      if (key === 'CLASSIC LINE' && applied === 'es') {
+        sign.replaceChildren();
+        translation.split(' ').forEach(function (word, index) {
+          var line = document.createElementNS(SVGNS, 'tspan');
+          line.setAttribute('x', sign.getAttribute('x'));
+          line.setAttribute('dy', index ? '8.5' : '-1');
+          line.textContent = word;
+          sign.appendChild(line);
+        });
+      } else {
+        sign.textContent = translation;
+      }
+    });
+    function fit() {
+      signs.forEach(function (sign) {
+        sign.removeAttribute('textLength');
+        var width = Number(sign.dataset.signWidth);
+        if (!sign.childElementCount && sign.getComputedTextLength() > width) {
+          sign.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+          sign.setAttribute('textLength', width);
+        }
+      });
+    }
+    fit();
+    if (document.fonts) document.fonts.ready.then(fit);
+  }
+  document.addEventListener('town:signs-mounted', translateSigns);
   var applied = null;
   // Lays a language over the page (from English: switching between two
   // others goes through a reload, see choose()).
@@ -305,6 +351,7 @@
       root.lang = code === 'zh' ? 'zh-Hans' : code;
       root.classList.add('lang-' + code);
       doTree(document.body);
+      translateSigns();
       doTitle();
       watch();
     });
@@ -317,8 +364,70 @@
   var within = function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]); };
   var picker = null;
   var save = function (code) { if (known(asked) && !forcePick) return; try { localStorage.setItem(STORE, code); } catch (e) {} };
+  var switching = false;
+  var returnX = null;
+  var stillMotion = function () {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.motion === 'reduced';
+  };
+  function languageCover(code) {
+    var cover = document.createElement('div');
+    cover.className = 'lang-wash';
+    cover.setAttribute('aria-hidden', 'true');
+    cover.setAttribute('translate', 'no');
+    var mark = document.createElement('span');
+    mark.className = 'lang-entry';
+    mark.lang = code;
+    mark.textContent = LANGS.find(function (item) { return item[0] === code; })[1];
+    cover.appendChild(mark);
+    document.body.appendChild(cover);
+    return cover;
+  }
+  if (chose && canPick() && loader) {
+    try {
+      var position = sessionStorage.getItem('town-lang-x');
+      sessionStorage.removeItem('town-lang-x');
+      if (position !== null && Number.isFinite(Number(position))) returnX = Number(position);
+    } catch (e) {}
+    var arrival = languageCover(lang);
+    loader.remove();
+    root.classList.remove('is-loading');
+    Promise.all([bodyReady, within(gate, 3000)]).then(function () {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { fadeOut(arrival, stillMotion() ? 0 : 420); });
+      });
+    });
+  }
+  function switchInTown(card, code) {
+    switching = true;
+    var buttons = Array.from(card.querySelectorAll('.lang-entry'));
+    var cover = languageCover(code);
+    card.inert = true;
+    if (stillMotion() || !cover.animate) { reload(code); return; }
+    var timing = {duration: 820, fill: 'both', easing: 'cubic-bezier(.37,0,.21,1)'};
+    cover.style.zIndex = '9999';
+    card.classList.add('is-switching');
+    cover.animate([{opacity: 0}, {opacity: 1, offset: .75}, {opacity: 1}], timing);
+    cover.firstChild.animate([{opacity: 0}, {opacity: 0, offset: .64}, {opacity: 1}], timing);
+    buttons.forEach(function (button, i) {
+      var box = button.getBoundingClientRect();
+      var dx = innerWidth / 2 - box.x - box.width / 2;
+      var dy = innerHeight / 2 - box.y - box.height / 2;
+      var angle = [-145, -35, 180, 0, 145, 35][i] * Math.PI / 180;
+      var radius = Math.min(215, innerHeight * .32);
+      var selected = button.lang === code;
+      var x = dx + radius * Math.cos(angle), y = dy + radius * Math.sin(angle);
+      button.animate([
+        {transform: 'none', opacity: 1},
+        {transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + (i % 2 ? 8 : -8) + 'deg)', opacity: 1, offset: .39},
+        {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + (selected ? 1.5 : .4) + ')', opacity: selected ? 1 : 0, offset: .78},
+        {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(1.5)', opacity: 0}
+      ], timing);
+    });
+    setTimeout(function () { reload(code); }, timing.duration);
+  }
   var reload = function (code) {
-    try { localStorage.setItem(STORE, code); sessionStorage.setItem(JUST, '1'); } catch (e) {}
+    try { localStorage.setItem(STORE, code); sessionStorage.setItem(JUST, '1');
+      document.dispatchEvent(new Event('town:save-language-position')); } catch (e) {}
     var u = new URL(location.href); u.searchParams.delete('lang');
     location.replace(u.href);
   };
@@ -334,7 +443,8 @@
     if (!canPick() || !known(code)) return;
     var card = document.querySelector('.lang-float');
     if (card && code === lang) { closeCard(); return; }
-    if (holding && released) return;
+    if (switching || (holding && released)) return;
+    if (card) { switchInTown(card, code); return; }
     // after the loading screen, a change starts the page over in the new language
     if (!loader || !loader.isConnected || loader.classList.contains('is-flying') || (applied && applied !== code) || (lang !== 'en' && code === 'en' && applied)) {
       reload(code); return;
@@ -357,16 +467,16 @@
       var filled = new Promise(function (r) {
         if (!line || still) { r(); return; }
         if (typeof line.animate === 'function') line.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
-        line.addEventListener('animationend', function (e) { if (e.target === line) r(); });
-        setTimeout(r, 1900);
+        var barAnimations = line.getAnimations({ subtree: true }).filter(function (animation) {
+          return animation.animationName === 'm-line-hit' || animation.animationName === 'm-line-fill';
+        });
+        Promise.allSettled(barAnimations.map(function (animation) { return animation.finished; }))
+          .then(function () { setTimeout(r, 60); });
       });
       Promise.all([translated, filled]).then(gateDone, gateDone);
     }, 340);
   };
 
-  var askIn = function (p) {
-    return function (code) { p.querySelectorAll('.lang-ask span').forEach(function (s) { s.classList.toggle('on', s.lang === code); }); };
-  };
   function languageButtons(current) {
     var choices = document.createElement('div');
     choices.className = 'lang-marks';
@@ -388,11 +498,6 @@
     p.setAttribute('role', 'group');
     p.setAttribute('aria-label', 'Choose a language');
     p.setAttribute('data-i18n-skip', '');
-    var ask = document.createElement('p');
-    ask.className = 'lang-ask';
-    ASK.forEach(function (a, i) { var s = document.createElement('span'); s.textContent = a; s.lang = LANGS[i][0]; s.style.setProperty('--i', i); ask.appendChild(s); });
-    ask.style.setProperty('--n', ASK.length);
-    p.appendChild(ask);
     var marks = languageButtons();
     var buttons = marks.children;
     // Send opposite corners together, then deal out the other four.
@@ -416,7 +521,7 @@
     picker = buildPicker();
     picker.classList.add('in-step');
     loader.parentNode.insertBefore(picker, loader.nextSibling);
-    greeting = window.createTownGreeting(askIn(picker), function () {
+    greeting = window.createTownGreeting(function () {
       if (!holding || released) return;
       var paint = getComputedStyle(loader);
       picker.style.setProperty('--mark-water', paint.getPropertyValue('--paint-water').trim() || '#62889a');
@@ -517,6 +622,7 @@
 
   window.SiteI18N = {
     LANGS: LANGS,
+    returnX: returnX,
     get lang() { return lang; },
     get holding() { return holding; },
     // the loading screen waits on this before it lifts

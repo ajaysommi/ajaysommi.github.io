@@ -1,6 +1,6 @@
 // Brush centre lines in writing order. Each entry starts with its advance;
 // separate curves are places where the painter lifts the brush.
-window.createTownGreeting = function (onWord, onRevealChoices) {
+window.createTownGreeting = function (onRevealChoices) {
   const words = [['en', 'Howdy'], ['es', 'Hola'], ['fr', 'Salut'], ['de', 'Hallo'],
     ['hi', 'नमस्ते'], ['zh', '你好'], ['en', 'Greetings'], ['es', 'Saludos'],
     ['fr', 'Bonjour'], ['de', 'Guten Tag'], ['hi', 'नमस्कार'], ['zh', '您好']];
@@ -55,7 +55,6 @@ window.createTownGreeting = function (onWord, onRevealChoices) {
   const height = 78;
   function paint() {
     const [code, word] = words[index++ % words.length];
-    onWord(code);
     if (!output) { box.textContent = word; onRevealChoices?.(); return; }
     const strokes = [];
     let width = 10, time = 0;

@@ -1076,7 +1076,6 @@
 @keyframes tw-mote { 0% { opacity: 0; transform: translate(0, 0); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x), -90px); } }
 /* FICS: a navy monument sign in a brick planter; HiPerGator's cables. */
 .tw-fics-slab { fill: #0b2266; stroke: var(--tw-line); stroke-width: 1.2; }
-.tw-fics-top { fill: #fa4616; }
 .tw-fics-plate { fill: #f8f6f0; }
 .tw-fics-t { font: 800 3.25px var(--font-sans); letter-spacing: .05em; fill: #f8f6f0; }
 .tw-planter2 { fill: #9a4a32; stroke: var(--tw-line); stroke-width: .9; }
@@ -1367,9 +1366,8 @@ html.is-loading #experience .tw-stage { background: var(--bg); }
 .tw-bfly { transform: translate(2792px, 548px) scale(1.7); }
 .tw-bfly-path { animation: tw-bfly-roam 11s ease-in-out infinite; }
 .tw-bfly-bob { animation: tw-bfly-bob .9s ease-in-out infinite; }
-.tw-bfly-w path { transform-box: fill-box; animation: tw-flap .16s ease-in-out infinite alternate; }
-.tw-bfly-w path:first-child { transform-origin: 100% 40%; } .tw-bfly-w path:last-child { transform-origin: 0% 40%; }
-.tw-bfly-wing { fill: #3b82f6; stroke: #1e3a8a; stroke-width: .5; } .tw-bfly-body { stroke: #1e293b; stroke-width: 1; stroke-linecap: round; }
+.tw-bfly-w { transform-box: fill-box; transform-origin: center; animation: tw-flap .16s ease-in-out infinite alternate; }
+.tw-bfly-wing { fill: #4277b4; stroke: #213d62; stroke-width: .62; } .tw-bfly-body { stroke: #1e293b; stroke-width: 1; stroke-linecap: round; }
 @keyframes tw-flap { to { transform: scaleX(.25); } }
 @keyframes tw-bfly-bob { 50% { transform: translateY(-2.4px); } }
 @keyframes tw-bfly-roam { 0% { transform: translate(0, 0); } 20% { transform: translate(26px, -12px); } 40% { transform: translate(48px, 6px); } 60% { transform: translate(20px, 22px); } 80% { transform: translate(-22px, 8px); } 100% { transform: translate(0, 0); } }
@@ -1484,7 +1482,7 @@ html.is-loading #experience .tw-stage { background: var(--bg); }
    zoom (the stalls and the odd blank frame). Pausing isn't enough, the
    layers stay; stopped, the street is drawn as one. Anything that would
    visibly jump on restarting (clouds, the gator, the butterfly) keeps going. */
-.tw-zooming :is(.tw-pin-ring, .tw-canopy, .tw-led, .tw-led-on, .tw-bulb2, .tw-haz-glow, .tw-haz, .tw-laser, .tw-beacon, .tw-pt-mote, .tw-spotcone, .tw-pool, .tw-flame, .tw-anim, .tw-eyes, .tw-bfly-wing, .tw-tvp, .tw-tvball, .tw-tvglow, .tw-rec, .tw-ringlight, .tw-fireglow, .tw-hot-tip, .tw-lid, .tw-vision, .tw-rover-bob, .tw-cctv-head, .tw-cone, .tw-dish, .tw-lidflap, .tw-pt-swirl) { animation-name: none !important; }
+.tw-zooming :is(.tw-pin-ring, .tw-canopy, .tw-led, .tw-led-on, .tw-bulb2, .tw-haz-glow, .tw-haz, .tw-laser, .tw-beacon, .tw-pt-mote, .tw-spotcone, .tw-pool, .tw-flame, .tw-anim, .tw-eyes, .tw-bfly-w, .tw-tvp, .tw-tvball, .tw-tvglow, .tw-rec, .tw-ringlight, .tw-fireglow, .tw-hot-tip, .tw-lid, .tw-vision, .tw-rover-bob, .tw-cctv-head, .tw-cone, .tw-dish, .tw-lidflap, .tw-pt-swirl) { animation-name: none !important; }
 .tw-zooming .tw-dash { animation-name: none !important; }
 /* the clouds drift without layers of their own: they're behind everything, so
    their layers split the whole street in Chrome (visibility can't run on the
@@ -1993,7 +1991,7 @@ html:not(.classic):has(.tw-scene.tw-zooming) .tw-bar > header.nav.glass {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tw.intro .tw-zooming .tw-bfly-w path { animation-name: tw-flap !important; animation-play-state: running !important; }
+  .tw.intro .tw-zooming .tw-bfly-w { animation-name: tw-flap !important; animation-play-state: running !important; }
 }
 
 html:not(.classic) .tw-bar #siteNav {
