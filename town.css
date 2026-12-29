@@ -299,7 +299,7 @@
    for whoever scrolls all the way down.
    ========================================================================== */
 .finale { display: none; }
-@media (min-width: 720px) {
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) {
   .finale { display: block; width: min(calc(100vw - 2 * var(--gutter, 24px)), var(--maxw, 1140px)); margin: 40px auto 0; }
   .finale a { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 28px; padding: 30px 32px; border: 1px solid var(--stroke); border-radius: var(--r-xl, 22px); background: var(--surface); color: var(--ink); text-decoration: none; overflow: hidden; isolation: isolate; transition: border-color .3s, transform .3s; }
   .finale a:hover { border-color: var(--stroke-hi); transform: translateY(-2px); }
@@ -331,6 +331,9 @@
 /* Off screen, the street holds still. */
 .tw-paused *, .tw-paused { animation-play-state: paused !important; }
 /* out of sight, out of the frame budget (see restage() in town.js) */
+/* Keep the unpositioned street out of style, layout and paint until
+   the camera can crop it. SVG resources can still load in parallel. */
+html.is-loading #town:not(.tw-mounted) .tw-scene { display: none; }
 .tw-offstage, .tw-offstage::before, .tw-offstage::after { animation-play-state: paused !important; }
 .tw-hit rect { fill: transparent; pointer-events: all; }
 .tw-nohit { pointer-events: none; }
@@ -408,7 +411,7 @@
 .tw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tw-pan, .tw-navx, .tw-classic-back { display: none !important; }
 .tw-bar { display: contents; }
-@media (min-width: 720px) {
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) {
   html:not(.classic), html:not(.classic) body { height: 100%; overflow: hidden !important; }
   html:not(.classic) :is(.bg, .rail, .dock-fab, .sheet-scrim, .mobile-sheet, .footer, .skip-link) { display: none !important; }
   html:not(.classic) main > :not(#experience) { display: none !important; }
@@ -618,7 +621,7 @@
 .tw-pop [hidden] { display: none !important; }
 .tw-sh { display: grid; place-items: center; width: 18px; height: 18px; flex: none; }
 .tw-sh svg { width: 16px; height: 16px; }
-@media (min-width: 720px) {
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) {
   header.nav #twWx svg { width: 29px; height: 29px; translate: 0 -.55px; }
   /* lined up by eye with the mark and the moon (the lines sat 2.5px low) */
   header.nav #twMenu .burger { translate: 0 -2px; }
@@ -1161,7 +1164,7 @@
 
 /* round 12 */
 /* the card sits under the corner bar only when it's on that side */
-@media (min-width: 720px) { .tw-panel:not(.left) { top: 16px; } }
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) { .tw-panel:not(.left) { top: 16px; } }
 /* the bay's drive: concrete slabs, tyre tracks, oil spots */
 .tw-joint { stroke: rgba(0, 0, 0, .14); stroke-width: .8; fill: none; }
 .tw-tracks { stroke: rgba(0, 0, 0, .07); stroke-width: 7; fill: none; stroke-linecap: round; }
@@ -1206,7 +1209,7 @@
 /* flowers on the lawn go under the snow too */
 .tw .tw-flower { opacity: calc(1 - var(--snow, 0)); }
 /* the theme's note shows up top on the street, clear of the police on the near lane */
-@media (min-width: 720px) { html:not(.classic) .toast-host { top: 18px; bottom: auto; } }
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) { html:not(.classic) .toast-host { top: 18px; bottom: auto; } }
 /* Shiva's billboard after dark: only the board is lit; its legs, braces and catwalk fall into shadow */
 [data-theme="midnight"] .tw .tw-hot[data-id="shiva"] .tw-pole, [data-theme="terminal"] .tw .tw-hot[data-id="shiva"] .tw-pole { fill: #24262d; }
 [data-theme="midnight"] .tw .tw-hot[data-id="shiva"] .tw-bb-brace, [data-theme="terminal"] .tw .tw-hot[data-id="shiva"] .tw-bb-brace { stroke: #24262d; }
@@ -1324,7 +1327,7 @@ html.is-loading #experience .tw-stage { background: var(--bg); }
 
 /* round 15 */
 /* the corner bar: nearly solid, frosted */
-@media (min-width: 720px) {
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) {
   html:not(.classic) .tw-bar > .glass { background: color-mix(in oklab, var(--surface-solid, var(--surface)) 93%, transparent); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
 }
 /* the cards: one warm face throughout, a touch larger and fuller, even spacing */
@@ -1526,7 +1529,7 @@ html.is-loading #experience .tw-stage { background: var(--bg); }
   content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background: var(--town-linen, url("assets/images/town/press-grain.svg")) repeat; opacity: .85;
 }
-@media (min-width: 720px) {
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) {
   .tw-scene { touch-action: pan-y pinch-zoom; cursor: grab; }
   .tw-panel .tw-x { width: 38px; height: 38px; }
 }
@@ -1894,7 +1897,7 @@ html:not(.classic):has(.tw-scene.tw-zooming) .tw-bar > header.nav.glass {
 /* A woven ground for the Sommiville opening. It shares the reveal's paper
    layer, so the pigment and the ground dissolve into the sky together. */
 .town-paint-field { display: none; }
-@media (min-width: 720px) {
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) {
   /* Tint the paper from the first paint, including while the print is being drawn. */
   html:not(.classic) .page-loader {
     --paint-moss: #577f83; --paint-water: #497fa9;
@@ -1924,11 +1927,13 @@ html:not(.classic):has(.tw-scene.tw-zooming) .tw-bar > header.nav.glass {
   .town-print, .town-trace, .town-field-in { position: absolute; }
   .town-trace { overflow: hidden; }
   .town-field-in > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .town-painted .m-load-mark { will-change: transform, opacity; }
+  .town-painted .m-load-bar { will-change: opacity; }
   .town-painted .m-load-line i { background: var(--paint-linen, none), linear-gradient(90deg, var(--stroke-0), var(--stroke-1), var(--stroke-2)); }
   .town-painted .m-load-smile { stroke: url(#town-smile-ink); }
   html[data-theme="midnight"]:not(.classic) .town-painted .m-load-bar { filter: brightness(1.05); }
 }
-@media (min-width: 720px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .town-painted .town-brush {
     transform-box: fill-box;
     clip-path: inset(-2% 100% -2% -1%);
@@ -1968,23 +1973,32 @@ html:not(.classic):has(.tw-scene.tw-zooming) .tw-bar > header.nav.glass {
   animation-name: tw-return-close, tw-return-detail;
   animation-timing-function: cubic-bezier(.65,0,.35,1), linear;
 }
+/* Chrome can drop the wall from the close-up snapshot for ADT and Toyota.
+   Zoom the intact street image alone, keeping the same camera path. */
+.tw-return-showroom::view-transition-old(root) { display: none; }
+/* The close-up capture can lose individual showroom tiles in either
+   direction. Enlarge the intact street, then reveal the live detail. */
+.tw-approach::view-transition-old(root) {
+  animation: tw-return-wide var(--return-ms) cubic-bezier(.65,0,.35,1) reverse both;
+}
+.tw-approach::view-transition-new(root) { display: none; }
 @keyframes tw-return-wide { from { transform: var(--return-start); } to { transform: none; } }
 @keyframes tw-return-close { from { transform: none; } to { transform: var(--return-inset); } }
 @keyframes tw-return-detail { 0%, 20% { opacity: 1; } 80%, 100% { opacity: 0; } }
 
-@media (min-width: 720px) {
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) {
   html:not(.classic) .town-paint-paper::before {
     content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
     background: var(--paint-base); opacity: .08;
   }
 }
-@media (min-width: 720px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 720px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html:not(.classic) .town-paint-paper::before {
     animation: tw-paper-wash 2.8s cubic-bezier(.42,0,.36,1) both;
   }
   @keyframes tw-paper-wash { from { opacity: 1; } to { opacity: .08; } }
 }
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   html body #siteNav, html body .dock-fab { background: var(--surface2, color-mix(in srgb, var(--bg) 88%, var(--ink))) !important; }
   #siteNav :is(button,a):is(:active,[aria-expanded="true"]), .dock-fab:has(:active), body:has(#palette[open]) .dock-fab {
     background-color: color-mix(in srgb, var(--bg) 75%, var(--ink)) !important;

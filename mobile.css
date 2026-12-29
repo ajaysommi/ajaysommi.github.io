@@ -6,12 +6,12 @@
    own material (minimal.css): flat planes, hairlines, Geist and its mono,
    one warm accent and one cool one, and the five flat shapes.
 
-   Wider than a phone, none of this shows, and the page is as it always was.
+   Touch devices keep this layout across rotations and split-screen changes.
    ========================================================================== */
 
 .mx, .mx-sheet, .mx-scrim, .mx-viewer { display: none; }
 
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   /* The desktop's content steps aside; its bar, dock, search, loader and
      background stay, so this reads as the same site. */
   main#main, .footer, .rail { display: none !important; }
@@ -357,7 +357,7 @@
 /* round 13: the two bars at the bottom read as one block. The tab bar sits
    a little tighter on the dock, and a soft fade of the page's own paper
    runs behind both, so nothing peeks through the gap between them. */
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   .mx-tabs { bottom: calc(var(--mx-dock, calc(76px + env(safe-area-inset-bottom))) + 4px); }
   .mx-tabs button { padding: 5px 0 4px; }
   .mx::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; height: calc(var(--mx-dock, 80px) + 96px); background: linear-gradient(to bottom, color-mix(in oklab, var(--bg) 0%, transparent), var(--bg) 42%); pointer-events: none; opacity: 0; transition: opacity .3s; }
@@ -365,7 +365,7 @@
 }
 
 /* round 14 */
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   /* a warmer, rounder face */
   .mx, .mx-sheet, .mx-viewer, .mx-tabs { font-family: 'Nunito', var(--font-sans); }
   .mx .mx-mono, .mx-sheet .mx-mono { font-family: 'Nunito', var(--font-sans); font-weight: 700; letter-spacing: .03em; }
@@ -393,7 +393,7 @@
   .mx-story-b > svg { width: 18px; height: 18px; }
   .mx-quote { margin-top: 4px; }
 }
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   /* the small labels, in the same warm face, in sentence case */
   .mx, .mx-sheet, .mx-viewer, .mx-lb { --font-mono: 'Nunito', ui-rounded, system-ui, sans-serif; }
   .mx-mono, .mx-st-t .mx-st-where { text-transform: none; font-weight: 700; letter-spacing: .02em; font-size: 12.5px; }
@@ -401,7 +401,7 @@
 }
 
 /* round 15 */
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   /* the first screen comes in as the mark flies to its corner, drifting the same way */
   /* and as it scrolls away it softens out of focus */
   .mx-hero > .mx-name, .mx-hero > .mx-line, .mx-hero > .mx-face { filter: blur(calc(var(--p, 0) * 9px)); }
@@ -419,7 +419,7 @@
 }
 
 /* round 16 */
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   /* the first screen sweeps in as the mark flies down to its corner, travelling the same way */
   html.is-loading:has(.page-loader.is-flying) .mx-hero > *, html.is-loading:has(.page-loader.is-revealing) .mx-hero > * { animation-play-state: running; }
   .mx-hero > * { animation: mx-sweep 1.15s cubic-bezier(.16, .84, .24, 1) both; }
@@ -437,7 +437,7 @@
 }
 
 /* round 17 */
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   /* the company logos glow a touch less */
   .mx-st-logo img { filter: drop-shadow(0 0 8px color-mix(in oklab, var(--tint) 44%, transparent)); }
   :root:not([data-theme="daylight"]) .mx-stop.lit .mx-st-logo img { filter: drop-shadow(0 0 12px color-mix(in oklab, var(--tint) 70%, transparent)); }
@@ -447,7 +447,7 @@
 }
 
 /* round 18 */
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   /* the company logos: a softer glow again */
   .mx-st-logo img { filter: drop-shadow(0 0 6px color-mix(in oklab, var(--tint) 30%, transparent)); }
   :root:not([data-theme="daylight"]) .mx-stop.lit .mx-st-logo img { filter: drop-shadow(0 0 9px color-mix(in oklab, var(--tint) 48%, transparent)); }
@@ -459,7 +459,7 @@
 }
 
 /* The phone layout's first screen. */
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   .mx-hero { padding-inline: clamp(6px, 3vw, 23px); }
   .mx-hi { font-size: clamp(29px, 7.5vw, 38px); }
   .mx-me { letter-spacing: -.06em; }
@@ -468,7 +468,7 @@
   .mx-stop:focus-visible, .mx-proj:focus-visible, .mx-tabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 }
 
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   .mx-sheet { touch-action: auto; }
   .mx-sheet-bar { position: relative; flex: 0 0 60px; }
   .mx-sheet-bar .mx-grab { height: 100%; touch-action: none; }
@@ -479,7 +479,7 @@
   .mx-sheet-close:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: 50%; }
 }
 
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   html body #siteNav, html body .dock-fab { border: 0 !important; box-shadow: none !important; }
   .mx-sheet .mxs-about { padding: 13px 16px; border-radius: 20px; corner-shape: squircle; background: color-mix(in srgb, var(--tint) 11%, var(--surface)); color: var(--ink); }
   .mx-letters { display: grid; gap: 10px; }
@@ -491,7 +491,7 @@
   .mx-letter blockquote { margin: 0; padding: 0 18px 18px; line-height: 1.55; }
 }
 
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   html.mx-pointer :is(button, a, summary, [tabindex]):focus { outline: none !important; }
   .mx, .mx-sheet, .mx-viewer, .mx-tabs, .mx-lb {
     --font-sans: 'Nunito', ui-rounded, system-ui, sans-serif;
@@ -503,7 +503,18 @@
   .mx-sheet .mxs-where { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 12.5px; font-weight: 550; }
 }
 
-@media (max-width: 719px) {
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
   .mx-sheet:has(.mxs-where) .mx-sheet-bar { flex-basis: 30px; z-index: 1; }
   .mx-sheet:has(.mxs-where) .mxs-head { padding-right: 48px; }
+}
+
+/* Give touch tablets a centered reading column and room for the top bar. */
+@media (min-width: 720px) and (hover: none), (min-width: 720px) and (pointer: coarse) {
+  .mx { max-width: 720px; margin-inline: auto; box-sizing: border-box; padding-bottom: calc(var(--mx-dock, 0px) + 96px); }
+  .mx-tabs { max-width: 640px; margin-inline: auto; }
+  .mx-hero { padding-block: calc(var(--mx-header, 0px) + 18px) calc(var(--mx-dock, 0px) + 112px); }
+  .mx-hero .mx-face { width: clamp(96px, 15svh, 156px); height: auto; aspect-ratio: 1; }
+  .mx-hero .mx-me { font-size: clamp(84px, 16svh, 152px); }
+  .mx-hero .mx-line { font-size: clamp(19px, 2.6svh, 24px); }
+  .mx-panel { min-height: calc(100svh - var(--mx-header, 0px) - var(--mx-dock, 0px) - 96px); }
 }

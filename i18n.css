@@ -53,9 +53,8 @@ html.lang-hold .m-load-line i { animation-play-state: paused; }
   --angle: calc(var(--start) + var(--orbit-angle, 0deg));
   left: calc(50% + 40% * cos(var(--angle)));
   top: calc(50% + 48% * sin(var(--angle)));
-  width: clamp(126px, 19vw, 154px);
-  min-height: 58px;
-  font-size: 18px;
+  width: clamp(84px, 14vh, 110px);
+  font-size: clamp(14px, 2.2vh, 17px);
   translate: -50% -50%;
 }
 /* Sample an opposing color rotation at each moving button. */
@@ -70,7 +69,7 @@ html.lang-hold .m-load-line i { animation-play-state: paused; }
 .lang-pick .lang-entry:nth-child(5) { --start: 120deg; }
 .lang-pick .lang-entry:nth-child(6) { --start: 180deg; }
 @property --orbit-angle { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
-.lang-panel .lang-marks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lang-panel .lang-marks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 4px; }
 .lang-entry {
   --tilt: -2deg;
   position: relative;
@@ -79,14 +78,17 @@ html.lang-hold .m-load-line i { animation-play-state: paused; }
   background: transparent;
   border: 0;
   color: var(--ink);
-  min-height: 46px;
-  padding: 8px 12px;
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
   font: 700 15px/1.4 Nunito, system-ui, sans-serif;
   cursor: pointer;
 }
-.lang-entry:nth-child(3n + 1) { --brush-shape: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2042%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20fill-rule%3D%22evenodd%22%20d%3D%22M6%2017Q16%209%2047%208T104%207L95%209%20114%209%20107%2012%20117%2012%20112%2015Q117%2022%20106%2028L114%2028%20102%2031%20109%2031Q78%2037%2043%2035T5%2031L11%2029%203%2029Q0%2025%207%2019L3%2020Z%20M80%2010l28-1-23%202z%20M4%2027l22-2-17%203z%20M88%2031l20-3-17%204z%22/%3E%3C/svg%3E"); }
-.lang-entry:nth-child(3n + 2) { --brush-shape: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2042%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20fill-rule%3D%22evenodd%22%20d%3D%22M5%2015Q24%207%2057%209T110%208L102%2011%20117%2010%20110%2013%20116%2013Q118%2021%20109%2026L116%2026%20106%2029%20112%2029Q98%2034%2062%2035T6%2032L13%2030%203%2030Q4%2025%206%2019L2%2020Z%20M6%2016l26-4-20%204z%20M80%2032l28-4-23%205z%22/%3E%3C/svg%3E"); }
-.lang-entry:nth-child(3n + 3) { --brush-shape: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%2042%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20fill-rule%3D%22evenodd%22%20d%3D%22M5%2018Q13%2011%2038%2010T94%207L110%207%20102%209%20117%209%20110%2012%20116%2012Q119%2018%20111%2025L117%2025%20108%2028%20113%2028Q87%2035%2059%2034T7%2033L13%2031%203%2031Q2%2025%208%2020L3%2021Z%20M6%2029l22-3-18%204z%20M88%2010l23-2-18%203z%22/%3E%3C/svg%3E"); }
 .lang-entry:nth-child(even) { --tilt: 1.6deg; }
 .lang-entry:nth-child(3n) { --tilt: -.4deg; }
 .lang-entry::before {
@@ -98,11 +100,26 @@ html.lang-hold .m-load-line i { animation-play-state: paused; }
   background-color: currentColor;
   background-image: var(--mark-linen, none);
   opacity: .27;
-  mask: var(--brush-shape) center / 100% 100% no-repeat;
+  mask: url("assets/images/town/language-daub.svg") center / 100% 100% no-repeat;
+  rotate: var(--turn, -14deg);
+}
+.lang-entry:nth-child(even)::before { --turn: 47deg; }
+.lang-entry:nth-child(3n)::before { --turn: 132deg; }
+.lang-entry:nth-child(4n)::before { --turn: 213deg; }
+.lang-flag {
+  width: 41%;
+  height: auto;
+  margin-bottom: 2px;
+  rotate: var(--tilt);
+  clip-path: polygon(3% 11%, 17% 6%, 33% 7%, 66% 16%, 82% 17%, 98% 11%, 96% 47%, 98% 89%, 82% 95%, 65% 94%, 32% 84%, 16% 84%, 2% 89%, 4% 51%);
+  pointer-events: none;
+}
+.lang-panel .lang-entry::before {
+  background-color: #78a6b0;
 }
 .lang-entry:is(:hover, :focus-visible, [aria-current])::before { opacity: .44; transform: rotate(0) scale(1.035, 1.04); }
 .lang-entry:is(:focus-visible, [aria-current]) { text-decoration: underline; text-underline-offset: 4px; }
-.lang-entry:focus-visible { outline: 1px dashed currentColor; outline-offset: 1px; border-radius: 9px; }
+.lang-entry:focus-visible { outline: 1px dashed currentColor; outline-offset: 1px; }
 @media (prefers-reduced-motion: no-preference) {
   .lang-entry::before { transition: opacity .2s ease, transform .22s ease; }
   html:not([data-motion="reduced"]) .lang-pick.is-ready .lang-entry {
@@ -205,28 +222,29 @@ html.lang-hi body *:not(svg):not(svg *) { letter-spacing: normal !important; }
 .lang-wash {
   position: fixed;
   inset: 0;
+  overflow: hidden;
   z-index: 10001;
   display: grid;
+  grid-template-rows: repeat(6, 1fr);
+  pointer-events: auto;
+}
+.lang-stroke {
+  margin: -1.3vh -8vw;
+  display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at 32% 25%, #80b5cc38, transparent 65%),
-    linear-gradient(145deg, transparent, #719e872b), var(--bg);
+  background: linear-gradient(175deg, #fff8, transparent 70%),
+    linear-gradient(color-mix(in srgb, var(--pigment) 78%, transparent) 0 100%),
+    url("assets/images/town/press-grain.svg"), var(--pigment);
+  color: #33596b;
+  font: italic 600 clamp(24px, 6vh, 65px)/1.2 "Snell Roundhand", Georgia, serif;
+  clip-path: polygon(2% 0, 26% 4%, 49% 1%, 76% 5%, 98% 0, 96% 6%, 100% 10%, 98% 28%, 99% 34%, 96% 38%, 100% 40%, 99% 66%, 97% 70%, 100% 72%, 98% 100%, 73% 95%, 55% 98%, 28% 94%, 2% 100%, 0 80%, 3% 76%, 1% 71%, 2% 49%, 0 45%, 4% 43%, 1% 40%, 0 20%, 3% 17%, 1% 14%);
 }
-.lang-wash .lang-entry {
-  width: 220px;
-  text-align: center;
-  font-size: 24px;
-  padding: 20px;
-  cursor: default;
-}
-.lang-float.is-switching {
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.lang-float.is-switching .lang-panel {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-.lang-float.is-switching .lang-head { visibility: hidden; }
-.lang-float.is-switching .lang-entry { text-decoration: none; }
+.lang-stroke:nth-child(1) { --pigment: #9dc8e4; }
+.lang-stroke:nth-child(2) { --pigment: #c5dce6; }
+.lang-stroke:nth-child(3) { --pigment: #f7edd7; }
+.lang-stroke:nth-child(4) { --pigment: #d9dfcc; }
+.lang-stroke:nth-child(5) { --pigment: #b9d3ca; }
+.lang-stroke:nth-child(6) { --pigment: #99bcbf; }
+
+.lang-stroke span { opacity: .62; }
+.lang-stroke .lang-ink { opacity: 1; color: #9b482e; font-size: 1.34em; }

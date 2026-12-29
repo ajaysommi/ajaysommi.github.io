@@ -25,7 +25,7 @@
   const ground = document.querySelector('.bg');
   if (!ground) return;
   // The wide town layout hides the classic page’s entire background.
-  const townLayout = document.getElementById('town') && matchMedia('(min-width: 720px)');
+  const townLayout = document.getElementById('town') && matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
 

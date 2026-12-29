@@ -58,7 +58,7 @@ const TRUCK_WAIT = 110;
 const OC = Object.fromEntries(P.offclock.map((o) => [o.id, o]));
 const EL = OC.electronics.steps;
 const BENCH = [
-  { id: 'p-civic', name: 'My Civic', tint: '#2b4bb3', zoom: [3528, 440, 214, 96], pin: [3655, 458] },
+  { id: 'p-civic', name: 'My Car', tint: '#2b4bb3', zoom: [3528, 440, 214, 96], pin: [3655, 458] },
   { id: 'p-macbook', name: 'MacBook', tint: '#8a8f99', zoom: [3767, 424, 100, 54], pin: [3817, 449] },
   { id: 'p-lcd', name: 'Arduino', tint: '#0ea5e9', step: [0], title: 'My first Arduino circuit', zoom: [3800, 424, 100, 54], pin: [3850, 446] },
   { id: 'p-drive', name: 'Hard drive', tint: '#64748b', step: [1], title: 'The dead hard drive', zoom: [3831, 424, 100, 54], pin: [3881, 453] },
@@ -189,26 +189,29 @@ const grassEdge = () => {
 };
 const lawn = () => {
   const tufts = [], flowers = [];
+  // Keep blossoms below the hedge line, including the taller dealership beds.
+  const flowerY = (x, y) => {
+    const edge = x > 1230 && x < 1610 ? 534 : 515;
+    return y < edge ? edge + (edge - y) : y;
+  };
   for (let i = 0; i < 420; i++) {
     const x = -200 + grnd() * (WORLD + 400), y = 492 + grnd() * 104, k = 0.7 + grnd() * 0.7;
     tufts.push(`M${x.toFixed(1)} ${y.toFixed(1)} l${(-2 * k).toFixed(1)} ${(-5 * k).toFixed(1)} M${x.toFixed(1)} ${y.toFixed(1)} l${(0.4 * k).toFixed(1)} ${(-6.4 * k).toFixed(1)} M${x.toFixed(1)} ${y.toFixed(1)} l${(2.4 * k).toFixed(1)} ${(-4.6 * k).toFixed(1)}`);
   }
   for (let i = 0; i < 150; i++) {
-    const x = -200 + grnd() * (WORLD + 400), y = 496 + grnd() * 100;
+    const x = -200 + grnd() * (WORLD + 400), y = flowerY(x, 496 + grnd() * 100);
     const size = (.65 + grnd() * .4).toFixed(2);
     const colour = ['#f9f0d3', '#edba62', '#e2948a', '#b295bb'][Math.floor(grnd() * 4)];
     flowers.push(`<use href="#twDaisy" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size})" style="--c:${colour}"/>`);
   }
-  const washes = [], sprays = [];
+  const sprays = [];
   for (let i = 0; i < 112; i++) {
-    const x = Math.round(WORLD * grnd()), y = Math.round(488 + 104 * grnd());
-    const width = Math.round(26 + grnd() * 98);
-    washes.push(`M${x} ${y}q${width / 2}-8 ${width} 0l-17 1 8 1Q${x + width / 2} ${y + 4} ${x} ${y}z`);
+    const x = Math.round(WORLD * grnd()), y = flowerY(x, Math.round(488 + 104 * grnd()));
     const size = (.45 + grnd() * .58).toFixed(2);
     const colour = ['#fff4cc', '#ecae44', '#d68879', '#ad8dc9'][i % 4];
     sprays.push(`<use href="#twMeadowSpray" transform="translate(${x} ${y}) scale(${i % 2 ? '-' : ''}${size} ${size})" style="--c:${colour}"/>`);
   }
-  return `<g class="tw-nohit"><path d="${washes.join('')}" fill="#fff2bd" opacity=".14"/>
+  return `<g class="tw-nohit">
     <path d="${tufts.join(' ')}" class="tw-tuft"/><g class="tw-flowers">${flowers.join('')}${sprays.join('')}</g></g>`;
 };
 /* A big red gift bow (the picture) up on the hood, clear of the grille. */
@@ -276,7 +279,7 @@ const PROJ = {
       <g class="tw-tvbars">${[0, 1, 2].map((k) => `<rect class="tw-anim" x="${3445.6 + k * 1.9}" y="${413 + k * 0.8}" width="1.2" height="${3.8 - k * 0.8}" style="--i:${k}"/>`).join('')}</g>
       <rect x="3436.4" y="429.6" width="3.2" height="2.6" class="tw-tvstand"/><rect x="3427" y="432" width="22" height="8" rx=".8" class="tw-tvcab"/>
       <g class="tw-tvlcd" clip-path="url(#twTvScr)"><rect x="3424.4" y="412" width="27.2" height="16.2" class="tw-tvlcd-bleed"/>${[[3428, '#ff2bd6'], [3431.6, '#29f0ff'], [3440.2, '#3dff6e'], [3446, '#fff']].map(([x, c]) => `<rect x="${x}" y="412" width=".7" height="16.2" fill="${c}" class="tw-tvlcd-bar"/>`).join('')}<g class="tw-tvlcd-cr"></g></g>
-      <path d="M3414 404 h7 q-2.4 18 1 36 h-8 z M3462 404 h-7 q2.4 18 -1 36 h8 z" class="tw-curtain"/>
+      <path d="M3415.6 404H3421q-2.4 18 1 36h-6.4a1.6 1.6 0 0 1-1.6-1.6v-32.8a1.6 1.6 0 0 1 1.6-1.6Z M3460.4 404H3455q2.4 18-1 36h6.4a1.6 1.6 0 0 0 1.6-1.6v-32.8a1.6 1.6 0 0 0-1.6-1.6Z" class="tw-curtain"/>
       <rect x="3414" y="404" width="48" height="36" rx="1.6" class="tw-winglass" mask="url(#twBetGlassMask)"/><path d="M3420 404 l-6 12 M3434 404 l-14 28 M3440 404 l-4 8" class="tw-winsheen" mask="url(#twBetGlassMask)"/>
       <g class="tw-bwcr"></g>
       <path d="M3414 404 l6 0 l-3 7 l5 4 l-8 4 z M3462 404 l-7 0 l4 6 l-5 6 l8 3 z M3414 440 l0 -9 l6 5 l4 4 z M3462 440 l0 -8 l-6 4 l-3 4 z M3436 404 l5 0 l-2 5 z" class="tw-hedge"/>
@@ -1626,7 +1629,6 @@ const svg = `<div class="tw-scene" role="group" aria-label="Sommiville, an illus
       <image href="assets/images/town/snow-globe.webp" x="3548" y="468" width="43.7" height="58" preserveAspectRatio="none" class="tw-snowimg"/>
       <rect x="4196" y="512" width="3.4" height="56" class="tw-pole"/>
       <image href="assets/images/town/uf-pennant.webp" x="4199.4" y="512" width="60" height="20" preserveAspectRatio="xMinYMid meet"/>
-      ${sticker(4250, 478, 6)}
     </g>`)}
     ${hot('fics', `
     <g>
@@ -1644,7 +1646,6 @@ const svg = `<div class="tw-scene" role="group" aria-label="Sommiville, an illus
       </g>
       <rect x="3376" y="418" width="98" height="64" class="tw-hpg-frame tw-nohit"/>
       <path d="M3424.5 418 V482" class="tw-hpg-mull"/>
-      ${sticker(3466, 474, 7, 'twHpgHoles')}
       <g class="tw-dish-g" transform="translate(3400 398)">
         <rect x="-3" y="-16" width="6" height="16" class="tw-pole"/><rect x="-5" y="-2" width="10" height="3" rx="1" class="tw-pole"/>
         <g class="tw-dish" transform="translate(0 -16)"><path d="M-4.4 1.6 L-2.6 -5 H2.6 L4.4 1.6 Z" class="tw-dishyoke"/><circle cx="0" cy="0" r="2.6" class="tw-dishbolt"/>
@@ -1758,12 +1759,11 @@ const html = `<!-- town:start -->
             // until the desktop layout is used, including after a rotation.
             (() => {
               const source = document.getElementById('tw-landscape');
-              const wide = matchMedia('(min-width: 720px)');
+              const wide = matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)');
               const mount = () => {
                 if (!wide.matches) return;
                 source.insertAdjacentHTML('beforebegin', source.textContent);
                 source.remove();
-                document.dispatchEvent(new Event('town:signs-mounted'));
                 wide.removeEventListener('change', mount);
               };
               if (wide.matches) mount();

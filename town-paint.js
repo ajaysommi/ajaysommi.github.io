@@ -1,7 +1,7 @@
 // Print a new valley study on the opening paper each visit.
 (() => {
   const paper = document.querySelector('.town-paint-paper');
-  if (!matchMedia('(min-width: 720px)').matches) return;
+  if (!matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)').matches) return;
   const loader = paper?.parentElement;
   if (loader?.matches('.is-flying, .is-done')) return;
   const between = (a, b) => a + Math.random() * (b - a);
@@ -21,7 +21,7 @@
   // edge, interspersed with pulp and a few longer fibres. Draw it only once.
   const cloth = document.createElement('canvas');
   cloth.width = cloth.height = 192;
-  const ctx = cloth.getContext('2d');
+  const ctx = cloth.getContext('2d', { willReadFrequently: true });
   if (ctx) {
     const grain = ctx.createImageData(192, 192);
     for (let i = 0; i < grain.data.length; i += 4) {

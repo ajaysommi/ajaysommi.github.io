@@ -40,7 +40,7 @@ window.createTownGreeting = function (onRevealChoices) {
   if (output) {
     const tile = document.createElement('canvas');
     tile.width = tile.height = 64;
-    const paper = tile.getContext('2d');
+    const paper = tile.getContext('2d', { willReadFrequently: true });
     const grain = paper.createImageData(64, 64);
     for (let y = 0; y < 64; y++) {
       for (let x = 0; x < 64; x++) {

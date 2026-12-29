@@ -63,35 +63,18 @@
   if (!tw) return;
   // Measure each landmark only once the street has a layout. On phones the
   // separate tabbed portfolio can start without building hundreds of hit areas.
-  const wide = matchMedia('(min-width: 720px)');
+  const wide = matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)');
   if (!wide.matches) {
     wide.addEventListener('change', startTown, { once: true });
     return;
   }
-  // Build the street and its camera tiles in the still beat after the bar lands.
-  const opening = document.getElementById('pageLoader');
-  if (opening && document.documentElement.classList.contains('is-loading') &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches && !opening.hasAttribute('data-town-ready')) {
-    // Nothing on the street needs to move while the paper covers it, and its
-    // hundred-odd animations cost the loader's own drawing a frame now and
-    // then. Each waits at its first frame until the street is built (the
-    // opening then lets go the ones it will show; see restage).
-    try {
-      for (const a of tw.querySelector('.tw-scene')?.getAnimations?.({ subtree: true }) || []) {
-        if (typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation) a.effect?.target?.classList?.add('tw-offstage');
-      }
-    } catch {}
-    let fallback;
-    const resume = () => {
-      clearTimeout(fallback);
-      opening.removeEventListener('town:prepare', resume);
-      opening.setAttribute('data-town-ready', '');
-      startTown();
-    };
-    opening.addEventListener('town:prepare', resume, { once: true });
-    fallback = setTimeout(resume, 4000);
-    return;
-  }
+  const chromium = /Chrome\//.test(navigator.userAgent);
+  // This deferred script runs before the loader starts its animation on
+  // DOMContentLoaded. Do the one-time SVG layout here so it cannot interrupt
+  // the bar or wink, including when a saved language skips the picker.
+  tw.classList.add('tw-mounted');
+  // Localized SVG labels can only be measured once the scene has layout.
+  document.dispatchEvent(new Event('town:signs-mounted'));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -542,15 +525,36 @@ onmessage = async ({ data: j }) => {
       if (lit === 'adt') stickers.forEach((n) => { n.style.filter = ''; });
     }
     lit = id;
-    if (id === 'adt') stickers.forEach((n) => { n.style.filter = fitted(n, 'twGlow-adt'); });
+    if (id === 'adt') {
+      // Read all sticker bounds before invalidating the next one's layout.
+      const filters = stickers.map(n => fitted(n, 'twGlow-adt'));
+      stickers.forEach((n, i) => { n.style.filter = filters[i]; });
+    }
     const h = id && hotOf(id);
     if (!h) return;
     let g = halos[id];
     if (!g) {
-      g = h.cloneNode(true);
+      // Only the outer wall casts the dealership glow. Avoid copying and
+      // filtering every car, glass mask and interior at the zoom resolution.
+      if (id === 'toyota') {
+        g = document.createElementNS(NS, 'g');
+        const edge = document.createElementNS(NS, 'path');
+        edge.setAttribute('transform', $('.tw-facade', h).parentNode.getAttribute('transform'));
+        edge.setAttribute('d', 'M398 482L438 461H462V334H458V324H560V218Q732 198.6 904 218V284H1134V482Z');
+        g.append(edge);
+      } else {
+        g = h.cloneNode(true);
+      }
       g.removeAttribute('data-id'); g.removeAttribute('style');
       g.setAttribute('class', 'tw-halo'); g.setAttribute('aria-hidden', 'true');
-      g.setAttribute('filter', fitted(h, `twHalo-${id}`));
+      if (id === 'adt') {
+        // The camera already has its own glow. Limit this filter to the
+        // sign instead of a surface reaching all the way up to the roof.
+        $('.tw-cctv', g)?.remove();
+        $('.tw-adtsign', g).setAttribute('filter', fitted($('.tw-adtsign', h), 'twHalo-adt'));
+      } else if (id !== 'toyota') {
+        g.setAttribute('filter', fitted(h, `twHalo-${id}`));
+      }
       $$('.tw-hit, .tw-dmg, .tw-pane-damage, .tw-fallshard' + (SKIP[id] ? ', ' + SKIP[id] : ''), g).forEach((n) => n.remove());
       $$('.tw-bump.off', g).forEach((n) => n.classList.remove('off'));
       $$('.tw-snowimg, .tw-textsnow, .tw-snowy', g).forEach((n) => n.remove());
@@ -562,6 +566,21 @@ onmessage = async ({ data: j }) => {
       lite.setAttribute('class', 'tw-halo tw-halo-lite');
       lite.style.setProperty('--tint', getComputedStyle(h).getPropertyValue('--tint'));
       $$('image, text, .tw-nohit, .tw-night, .tw-vc-halo', lite).forEach((n) => n.remove());
+      if (id === 'toyota') {
+        // Feather the silhouette with translucent strokes. Unlike a large
+        // Gaussian filter this needs no separate full-size raster surface.
+        const edge = g.firstElementChild;
+        g.setAttribute('stroke', getComputedStyle(h).getPropertyValue('--tint').trim());
+        g.setAttribute('fill', 'none');
+        g.setAttribute('stroke-linejoin', 'round');
+        g.replaceChildren();
+        for (let i = 1; i <= 12; i++) {
+          const band = edge.cloneNode();
+          band.setAttribute('stroke-width', 3.6 * i);
+          band.setAttribute('stroke-opacity', .115 * Math.exp(-.02 * i * i));
+          g.append(band);
+        }
+      }
       g._lite = lite;
       halos[id] = g;
     }
@@ -645,6 +664,9 @@ onmessage = async ({ data: j }) => {
   window.__twBar = () => { if (!barOn) return null; barSet = ''; requestAnimationFrame(paintBar); return barColour(); };
   let explored = false, actorFrame = 0, lastT = 0, visible = true;
   let showRover = false, showRobot = false, showLift = false, showCctv = false, showDish = false;
+  const actorsRunning = () => visible && !reduced &&
+    !scene.matches('.tw-moving, .tw-zooming') &&
+    (showRover || showRobot || showLift || showCctv || showDish);
   const syncActors = () => {
     const inView = (left, right) => left < vb[0] + vb[2] + 90 && right > vb[0] - 90;
     showRover = inView(bots.rfa.box[0], bots.rfa.box[1]);
@@ -655,7 +677,7 @@ onmessage = async ({ data: j }) => {
     showLift = liftInView;
     showCctv = inView(1180, 1360);
     showDish = inView(3020, 3140);
-    if (!actorFrame && visible && !reduced && !scene.classList.contains('tw-zooming') && (showRover || showRobot || showLift || showCctv || showDish)) {
+    if (!actorFrame && actorsRunning()) {
       lastT = 0;
       actorFrame = requestAnimationFrame(tickActors);
     }
@@ -664,8 +686,7 @@ onmessage = async ({ data: j }) => {
      screen still costs the page a style, layout and paint pass every frame,
      so once the camera settles, those well out of sight wait where they are
      (paused, not reset) until the camera brings them back. */
-  // (the ones held while the loading paper covered the street start out away)
-  let stageT = 0, offstage = new Set($$('.tw-offstage', scene));
+  let stageT = 0, offstage = new Set();
   // column: anything above or below the view still counts as in it (the
   // opening glides straight down through all of it)
   const restage = (column) => {
@@ -778,7 +799,8 @@ onmessage = async ({ data: j }) => {
       // Zoom bounds already cover every intermediate frame. Extra margins
       // are only needed for open-ended panning.
       const padX = sweep ? 0 : w * (closeup ? .08 : .58);
-      const padY = sweep ? 0 : h * (closeup ? .08 : .35);
+      // At street level the camera only pans horizontally.
+      const padY = sweep ? 0 : closeup ? h * .08 : 1;
       const x0 = bounds ? Math.max(bounds[0], left - padX) : left - padX;
       const y0 = bounds ? Math.max(bounds[1], top - padY) : top - padY;
       const x1 = bounds ? Math.min(bounds[2], right + padX) : right + padX;
@@ -839,27 +861,25 @@ onmessage = async ({ data: j }) => {
   const setVB = (b) => placeVB(b, false);
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const SWEEP_SPAN = 3.2;
-  const chromium = /Chrome\//.test(navigator.userAgent);
-  const captureReturns = chromium && typeof scene.startViewTransition === 'function';
-  if (captureReturns) scene.classList.add('tw-capture-viewport');
+  const canCapture = chromium && typeof scene.startViewTransition === 'function';
+  if (canCapture) scene.classList.add('tw-capture-viewport');
   let zoomUntil = 0;
   const zooming = () => scene.classList.contains('tw-zooming') || performance.now() < zoomUntil;
   let cameraMotion = [];
-  let returnCapture;
+  let cameraCapture;
   const stopCamera = () => {
     cancelAnimationFrame(anim);
-    if (returnCapture) {
+    if (cameraCapture) {
       // Chrome rejects ready if a resize or another camera move skips capture.
-      returnCapture.ready.catch(() => {});
-      returnCapture.skipTransition();
-      returnCapture = null;
-      scene.classList.remove('tw-return-capture', 'tw-zooming', 'tw-moving');
+      cameraCapture.skipTransition();
+      cameraCapture = null;
+      scene.classList.remove('tw-return-capture', 'tw-return-showroom', 'tw-approach', 'tw-zooming', 'tw-moving');
     }
     for (const motion of cameraMotion) motion.cancel();
     cameraMotion = [];
   };
-  const tween = (to, ms = 850, fn = ease, done, { streetReturn = false, preparedPan, onStart } = {}) => {
-    if (streetReturn && captureReturns && cameraMotion.length) {
+  const tween = (to, ms = 850, fn = ease, done, { streetReturn = false, showroomReturn = false, preparedPan, onStart } = {}) => {
+    if (streetReturn && canCapture && cameraMotion.length) {
       // A close during the opening animation must capture the visible pose.
       for (const motion of cameraMotion) motion.commitStyles();
     }
@@ -874,26 +894,35 @@ onmessage = async ({ data: j }) => {
     // keep the sharp close-up over it until it shrinks into place.
     // An interrupted cross-town trip can have scenery between the two views.
     // Use the live camera there so that intervening scenery stays visible.
-    const fitsReturn = streetReturn && captureReturns &&
-      from[0] >= to[0] - 1 && from[1] >= to[1] - 1 &&
-      from[0] + from[2] <= to[0] + to[2] + 1 && from[1] + from[3] <= to[1] + to[3] + 1;
-    if (fitsReturn) {
-      const ratio = from[2] / to[2];
-      const dx = (from[0] - to[0]) * viewportWidth / to[2];
-      const dy = (from[1] - to[1]) * viewportWidth / to[2];
+    const approach = !streetReturn && (cur === 'adt' || cur === 'toyota') && to[2] < from[2] && from[2] === vw;
+    const wideView = approach ? from : to;
+    const detailView = approach ? to : from;
+    const fits = detailView[0] >= wideView[0] - 1 && detailView[1] >= wideView[1] - 1 &&
+      detailView[0] + detailView[2] <= wideView[0] + wideView[2] + 1 &&
+      detailView[1] + detailView[3] <= wideView[1] + wideView[3] + 1;
+    if (canCapture && (streetReturn || approach) && fits) {
+      const ratio = detailView[2] / wideView[2];
+      const dx = (detailView[0] - wideView[0]) * viewportWidth / wideView[2];
+      const dy = (detailView[1] - wideView[1]) * viewportWidth / wideView[2];
+      scene.classList.toggle('tw-approach', !!approach);
       scene.style.setProperty('--return-inset', `translate(${dx}px, ${dy}px) scale(${ratio})`);
       scene.style.setProperty('--return-start', `translate(${-dx / ratio}px, ${-dy / ratio}px) scale(${1 / ratio})`);
       scene.style.setProperty('--return-ms', ms + 'ms');
+      scene.classList.toggle('tw-return-showroom', showroomReturn);
       scene.classList.add('tw-return-capture', 'tw-zooming');
       const capture = scene.startViewTransition(() => {
-        if (returnCapture === capture) setVB(to);
+        if (cameraCapture !== capture) return;
+        setVB(to);
+        onStart?.();
       });
-      returnCapture = capture;
+      cameraCapture = capture;
+      // A skipped transition still applies the target view.
+      capture.ready.catch(() => {});
       capture.finished.then(() => {
-        if (returnCapture !== capture) return;
-        returnCapture = null;
+        if (cameraCapture !== capture) return;
+        cameraCapture = null;
         zoomUntil = 0;
-        scene.classList.remove('tw-return-capture', 'tw-zooming', 'tw-moving', 'tw-glide');
+        scene.classList.remove('tw-return-capture', 'tw-return-showroom', 'tw-approach', 'tw-zooming', 'tw-moving', 'tw-glide');
         syncActors();
         queueRestage();
         done?.();
@@ -903,7 +932,9 @@ onmessage = async ({ data: j }) => {
     scene.classList.add('tw-moving', 'tw-zooming'); scene.classList.toggle('tw-glide', ms >= 2000);
     const targetDensity = viewportWidth / to[2];
     const startDensity = viewportWidth / from[2];
-    const focus = targetDensity > startDensity ?
+    // On partial views the camera must remain live. Chrome can lose
+    // tiles if the whole street is enlarged to the target resolution.
+    const focus = !(chromium && (cur === 'adt' || cur === 'toyota')) && targetDensity > startDensity ?
       $('.tw-hot.tw-cur, [data-memory].memory-open', scene)?.closest('.tw-slice') : null;
     const sweep = (sky) => {
       const x = b => b[0] * (sky ? .4 : 1);
@@ -931,7 +962,7 @@ onmessage = async ({ data: j }) => {
       };
     };
     const sweeps = preparedPan ?? (ms < 2000 ? [sweep(false), sweep(true)] : undefined);
-    const compositorReturn = streetReturn && chromium && sweeps?.every(Boolean) && !!scene.animate;
+    const compositorReturn = streetReturn && (chromium || showroomReturn) && sweeps?.every(Boolean) && !!scene.animate;
     const interpolate = u => {
       const k = fn(clamp(u, 0, 1));
       return from.map((v, i) => v + (to[i] - v) * k);
@@ -988,7 +1019,9 @@ onmessage = async ({ data: j }) => {
         anim = requestAnimationFrame(start);
       });
     } else {
-      anim = requestAnimationFrame(f);
+      // The intro already has both planes painted. Run the descent on
+      // the compositor too, independent of loader cleanup and image decode.
+      anim = requestAnimationFrame(preparedPan ? start : f);
     }
   };
   const frame = (z, left) => {
@@ -1040,7 +1073,6 @@ onmessage = async ({ data: j }) => {
   const glideStop = () => { cancelAnimationFrame(gRaf); gRaf = 0; gTo = null; keyDir = 0; };
   document.addEventListener('keyup', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') keyDir = 0; });
   addEventListener('blur', () => { keyDir = 0; });
-  setVB(view());
   /* The opening: the street starts up in the sky, and the moment the mark
      sets off for the corner it comes down to the visitor center in one
      continuous glide: slowest up among the stars, easing in and out so it
@@ -1079,8 +1111,6 @@ onmessage = async ({ data: j }) => {
       return { bounds: [x, y(departure[1]), x + vw, y(arrival[1]) + vh], startDensity: viewportWidth / vw, endDensity: viewportWidth / vw };
     });
     placeVB(departure, true, panLayers);
-    // the street's animations held behind the paper start again, the ones
-    // along the way down
     restage(true);
     // While the paper still covers the street, the pictures along the opening
     // pan must have arrived, so none pops in late on a slow connection; the
@@ -1116,13 +1146,13 @@ onmessage = async ({ data: j }) => {
     });
     mo.observe(loader, { attributes: true, attributeFilter: ['class'] });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  } else { startBar(); lampsOn(); if (returnX == null) setTimeout(hint, 700); setTimeout(flyAway, 1600); setTimeout(bakeAhead, 2500); }
+  } else { setVB(view()); startBar(); lampsOn(); if (returnX == null) setTimeout(hint, 700); setTimeout(flyAway, 1600); setTimeout(bakeAhead, 2500); }
 
   /* ---------------------------------------------------------- how to get around */
   // Once the street has settled, a small card in the middle shows how to
   // move along it, with the gesture drawn out; it goes once you do.
   function hint() {
-    if (cur || !matchMedia('(min-width: 720px)').matches || $('.tw-hint', stage)) return;
+    if (cur || !matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)').matches || $('.tw-hint', stage)) return;
     const h = document.createElement('div');
     h.className = 'tw-hint';
     h.setAttribute('role', 'status');
@@ -1462,13 +1492,14 @@ onmessage = async ({ data: j }) => {
   };
   const close = () => {
     if (!cur) return;
+    const showroomReturn = cur === 'adt' || cur === 'toyota';
     cur = null;
     tw.classList.remove('hood');
     cancelAnimationFrame(panelOpenFrame);
     panel.classList.remove('open');
     clearTimeout(fillTimer); openCount++;
     panelHideTimer = setTimeout(() => { if (!cur) { panel.hidden = true; inner.replaceChildren(); } }, 360);
-    tween(view(), 800, ease, undefined, { streetReturn: true });
+    tween(view(), 800, ease, undefined, { streetReturn: true, showroomReturn });
     tw.classList.remove('zoomed');
     hots.forEach((x) => x.classList.remove('tw-cur'));
     glow(null); over = null;
@@ -1557,7 +1588,7 @@ onmessage = async ({ data: j }) => {
     clearTimeout(sliding);
     sliding = setTimeout(() => {
       sliding = 0;
-      if (!zooming()) { scene.classList.remove('tw-moving'); queueRestage(); }
+      if (!zooming()) { scene.classList.remove('tw-moving'); syncActors(); queueRestage(); }
       if (pendingHover !== undefined) {
         const id = pendingHover;
         pendingHover = undefined;
@@ -1566,7 +1597,7 @@ onmessage = async ({ data: j }) => {
     }, 160);
   };
   const hoverTo = (id) => {
-    if (intro || document.documentElement.classList.contains('is-loading') || cur || keepsake) return;
+    if (intro || zooming() || document.documentElement.classList.contains('is-loading') || cur || keepsake) return;
     if (sliding) { pendingHover = id; return; }
     clearTimeout(offT);
     if (id) { if (id !== over) { over = id; glow(id); showLabel(id); } return; }
@@ -1660,7 +1691,7 @@ onmessage = async ({ data: j }) => {
     actorFrame = 0;
     // During a camera tween, let the compositor move the existing artwork.
     // Resume the actors at the same pose once the view settles.
-    if (!visible || scene.classList.contains('tw-zooming') || !(showRover || showRobot || showLift || showCctv || showDish)) return;
+    if (!actorsRunning()) return;
     if (cur && lastE && !praf) consumePointer();
     const dt = Math.min(0.05, (now - (lastT || now)) / 1000); lastT = now;
     if (dt > 0 && showRover && (!cur || bots.rfa.scared)) {
@@ -1819,7 +1850,7 @@ onmessage = async ({ data: j }) => {
   // the menu open small lists under the bar.
   const goHome = () => { closeKeepsake(false, false); if (cur) { camX = homeX(); close(); } else panTo(homeX(), 1100); };
   const brand = document.querySelector('header.nav .brand');
-  if (brand) brand.addEventListener('click', (e) => { if (!matchMedia('(min-width: 720px)').matches) return; e.preventDefault(); goHome(); });
+  if (brand) brand.addEventListener('click', (e) => { if (!matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)').matches) return; e.preventDefault(); goHome(); });
   const pops = [['twWx', 'twWxPop'], ['twMenu', 'twMenuPop']].map(([b, p]) => [document.getElementById(b), document.getElementById(p)]).filter(([b, p]) => b && p);
   const shut = () => pops.forEach(([b, p]) => { p.hidden = true; b.setAttribute('aria-expanded', 'false'); });
   pops.forEach(([b, p]) => b.addEventListener('click', (e) => { e.stopPropagation(); const was = !p.hidden; shut(); if (!was) { p.hidden = false; b.setAttribute('aria-expanded', 'true'); } }));
@@ -1856,14 +1887,17 @@ onmessage = async ({ data: j }) => {
   let wx = 'clear', parts = [], wxRaf = 0, wxLast = 0, coldT = 0, wxCam = null;
   let snowV = 0, fallV = 0, settleT = 0;
   let settleAt = 0;
+  // Keep weather changes off the thousands of unrelated SVG descendants.
+  const snowSurfaces = $$('.tw-leaf, .tw-leaf2, .tw-pine1, .tw-pine2, .tw-tuft, .tw-flowers, .tw-snowcap, .tw-roof-snow, .tw-snowground, .tw-snowslope, .tw-snowimg, .tw-textsnow', scene);
+  const fallSurfaces = $$('.tw-leaf, .tw-leaf2, .tw-grass, .tw-tuft', scene);
   const settle = () => {
     const ts = wx === 'snow' ? 1 : 0, tf = wx === 'fall' ? 1 : 0;
     const now = performance.now(), dt = settleAt ? Math.min(0.6, (now - settleAt) / 1000) : 0; settleAt = now;
-    // building up: a step every half second; melting: many small steps, so it fades away evenly
+    const previousSnow = snowV, previousFall = fallV;
     snowV = reduced ? ts : snowV + clamp(ts - snowV, -0.3 * dt, 0.066 * dt);
     fallV = reduced ? tf : fallV + clamp(tf - fallV, -0.4 * dt, 0.18 * dt);
-    tw.style.setProperty('--snow', snowV.toFixed(3));
-    tw.style.setProperty('--fall', fallV.toFixed(3));
+    if (previousSnow !== snowV) for (const el of snowSurfaces) el.style.setProperty('--snow', snowV.toFixed(3));
+    if (previousFall !== fallV) for (const el of fallSurfaces) el.style.setProperty('--fall', fallV.toFixed(3));
     tw.classList.toggle('snowy', snowV > 0.002);
     if (Math.abs(ts - snowV) < 0.002 && Math.abs(tf - fallV) < 0.002) { clearInterval(settleT); settleT = 0; }
   };
@@ -1912,7 +1946,7 @@ onmessage = async ({ data: j }) => {
     cancelAnimationFrame(wxRaf); wxLast = 0; wxCam = null;
     clearTimeout(coldT);
     clearInterval(settleT); settleAt = performance.now();
-    settleT = setInterval(settle, (mode !== 'snow' && snowV > 0.002) || (mode !== 'fall' && fallV > 0.002) ? 40 : 450);
+    settleT = setInterval(settle, 400);
     settle();
     wxGrey = mode === 'rain' ? 0.5 : mode === 'snow' ? 0.32 : 0; barSet = ''; paintBar();
     rover.classList.remove('cold', 'jacket');

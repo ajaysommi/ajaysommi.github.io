@@ -37,7 +37,7 @@
     ['hi', 'हिन्दी', 'नमस्ते'],
     ['zh', '中文', '你好'],
   ];
-  var VERSION = '3';
+  var VERSION = '4';
   var STORE = 'site-lang';
   var SVGNS = 'http://www.w3.org/2000/svg';
   var root = document.documentElement;
@@ -58,7 +58,7 @@
   // Only Sommiville asks (the classic site and the other pages load as they
   // always did, in the language chosen there). Phones, and phones on their
   // side, are left exactly as before: English, and nothing to choose.
-  var small = matchMedia('(max-width: 719px), (hover: none) and (pointer: coarse) and (max-height: 520px)').matches;
+  var small = matchMedia('(max-width: 719px), (hover: none), (pointer: coarse)').matches;
   var townPage = !root.classList.contains('classic') && !!document.querySelector('#pageLoader .town-paint-paper');
   var desktop = matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)');
   var canPick = function () { return townPage && window.self === window.top && desktop.matches; };
@@ -374,13 +374,35 @@
     cover.className = 'lang-wash';
     cover.setAttribute('aria-hidden', 'true');
     cover.setAttribute('translate', 'no');
-    var mark = document.createElement('span');
-    mark.className = 'lang-entry';
-    mark.lang = code;
-    mark.textContent = LANGS.find(function (item) { return item[0] === code; })[1];
-    cover.appendChild(mark);
+    var languages = LANGS.slice();
+    var chosen = languages.findIndex(function (item) { return item[0] === code; });
+    languages.splice(2, 0, languages.splice(chosen, 1)[0]);
+    languages.forEach(function (item) {
+      var stroke = document.createElement('div');
+      stroke.className = 'lang-stroke';
+      var word = document.createElement('span');
+      word.lang = item[0];
+      word.textContent = item[2];
+      if (item[0] === code) word.className = 'lang-ink';
+      stroke.appendChild(word);
+      cover.appendChild(stroke);
+    });
     document.body.appendChild(cover);
     return cover;
+  }
+  function paintLanguages(cover, entering) {
+    if (stillMotion() || !cover.animate) return Promise.resolve();
+    var strokes = Array.from(cover.children);
+    return Promise.allSettled(strokes.map(function (stroke, i) {
+      var side = i % 2 ? -1 : 1;
+      var outside = 'translateX(' + (side * 102) + '%)';
+      var frames = entering ? [outside, 'translateX(0)'] : ['translateX(0)', 'translateX(' + (-side * 102) + '%)'];
+      return stroke.animate(frames.map(function (transform) { return {transform: transform}; }), {
+        duration: entering ? 540 : 480,
+        delay: (entering ? i : 5 - i) * 58,
+        easing: 'cubic-bezier(.58,.04,.26,1)', fill: 'both'
+      }).finished;
+    }));
   }
   if (chose && canPick() && loader) {
     try {
@@ -393,37 +415,18 @@
     root.classList.remove('is-loading');
     Promise.all([bodyReady, within(gate, 3000)]).then(function () {
       requestAnimationFrame(function () {
-        requestAnimationFrame(function () { fadeOut(arrival, stillMotion() ? 0 : 420); });
+        requestAnimationFrame(function () { paintLanguages(arrival, false).then(function () { arrival.remove(); }); });
       });
     });
   }
   function switchInTown(card, code) {
     switching = true;
-    var buttons = Array.from(card.querySelectorAll('.lang-entry'));
-    var cover = languageCover(code);
     card.inert = true;
-    if (stillMotion() || !cover.animate) { reload(code); return; }
-    var timing = {duration: 820, fill: 'both', easing: 'cubic-bezier(.37,0,.21,1)'};
-    cover.style.zIndex = '9999';
-    card.classList.add('is-switching');
-    cover.animate([{opacity: 0}, {opacity: 1, offset: .75}, {opacity: 1}], timing);
-    cover.firstChild.animate([{opacity: 0}, {opacity: 0, offset: .64}, {opacity: 1}], timing);
-    buttons.forEach(function (button, i) {
-      var box = button.getBoundingClientRect();
-      var dx = innerWidth / 2 - box.x - box.width / 2;
-      var dy = innerHeight / 2 - box.y - box.height / 2;
-      var angle = [-145, -35, 180, 0, 145, 35][i] * Math.PI / 180;
-      var radius = Math.min(215, innerHeight * .32);
-      var selected = button.lang === code;
-      var x = dx + radius * Math.cos(angle), y = dy + radius * Math.sin(angle);
-      button.animate([
-        {transform: 'none', opacity: 1},
-        {transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + (i % 2 ? 8 : -8) + 'deg)', opacity: 1, offset: .39},
-        {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + (selected ? 1.5 : .4) + ')', opacity: selected ? 1 : 0, offset: .78},
-        {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(1.5)', opacity: 0}
-      ], timing);
-    });
-    setTimeout(function () { reload(code); }, timing.duration);
+    if (code !== 'en') fetchDict(code).catch(function () {});
+    var cover = languageCover(code);
+    if (stillMotion()) { reload(code); return; }
+    closeCard();
+    paintLanguages(cover, true).then(function () { reload(code); });
   }
   var reload = function (code) {
     try { localStorage.setItem(STORE, code); sessionStorage.setItem(JUST, '1');
@@ -477,6 +480,37 @@
     }, 340);
   };
 
+  function paintedFlag(code) {
+    var red = '#c54f40', gold = '#f4c457', cream = '#fff5db', blue = '#345484';
+    var star = 'M0-5 1.2-1.6 4.8-1.5 2 .7 3 4 -0 2-3 4-2 .7-4.8-1.5-1.2-1.6Z';
+    var fields = {
+      en: '<path fill="' + cream + '" d="M0 0H60V40H0Z"/>' +
+        Array.from({ length: 7 }, function (_, i) {
+          return '<path transform="translate(0 ' + (4 + i * 5) + ')" stroke="' + red + '" stroke-width="2.6" d="M0 0C22-7 38 7 60 0"/>';
+        }).join('') +
+        '<path fill="' + blue + '" d="M0 0H26V21Q12 18 0 21Z"/>' +
+        '<path stroke="' + cream + '" stroke-width="2" stroke-linecap="round" stroke-dasharray=".1 4" d="M5 6H25M7 9H24M5 12H25M7 15H24M5 18H25"/>',
+      es: '<path fill="' + red + '" d="M0 0H60V40H0Z"/><path fill="' + gold + '" d="M0 12C22 5 38 19 60 12V28C38 35 22 21 0 28Z"/>' +
+        '<path fill="' + red + '" d="M15 16h8v5q-4 5-8 0zm0-4 2 1 2-2 2 2 2-1-1 3h-6Z"/><path stroke="' + cream + '" d="M19 16v6m-4-3h8m-10-4v7m12-7v7"/>',
+      fr: '<path fill="' + cream + '" d="M0 0H60V40H0Z"/><path fill="#36588e" d="M0 0H21Q19 21 21 40H0Z"/><path fill="' + red + '" d="M39 0H60V40H39Q37 19 39 0"/>',
+      de: '<path fill="' + red + '" d="M0 0H60V40H0Z"/><path fill="#30323a" d="M0 0H60V15C38 22 22 8 0 15Z"/><path fill="' + gold + '" d="M0 25C22 18 38 32 60 25V40H0Z"/>',
+      hi: '<path fill="' + cream + '" d="M0 0H60V40H0Z"/><path fill="#ed9042" d="M0 0H60V15C38 22 22 8 0 15Z"/><path fill="#388557" d="M0 25C22 18 38 32 60 25V40H0Z"/>' +
+        '<g stroke="' + blue + '" transform="translate(30 20)"><circle r="4.4" fill="none" stroke-width="1.4"/>' +
+        Array.from({length: 12}, function (_, i) { return '<path stroke-width=".38" transform="rotate(' + i * 15 + ')" d="M0-4V4"/>'; }).join('') + '</g>',
+      zh: '<path fill="' + red + '" d="M0 0H60V40H0Z"/>' +
+        ['13 13 1.22','23 6 .46','27 10 .46','27 16 .46','23 20 .46'].map(function (point) {
+          var parts = point.split(' ');
+          return '<path fill="' + gold + '" transform="translate(' + parts[0] + ' ' + parts[1] + ') scale(' + parts[2] + ')" d="' + star + '"/>';
+        }).join('')
+    };
+    var svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 60 40');
+    svg.setAttribute('class', 'lang-flag');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = fields[code] + '<path fill="#fff" opacity=".15" d="M5 0H23L14 40H1Z"/><path fill="#423224" opacity=".1" d="M34 0Q41 20 34 40H44Q48 20 43 0Z"/>';
+    return svg;
+  }
+
   function languageButtons(current) {
     var choices = document.createElement('div');
     choices.className = 'lang-marks';
@@ -485,7 +519,7 @@
       button.type = 'button';
       button.className = 'lang-entry';
       button.lang = button.dataset.lang = language[0];
-      button.textContent = language[1];
+      button.append(paintedFlag(language[0]), language[1]);
       if (language[0] === current) button.setAttribute('aria-current', 'true');
       button.addEventListener('click', function () { choose(language[0]); });
       choices.appendChild(button);
@@ -530,10 +564,14 @@
       picker.classList.add('is-ready');
     });
     (loader.querySelector('.m-load-bar') || loader).appendChild(greeting.el);
-    // the mark assembles first
-    greeting.start(950);
+    // Count from the mark's actual entrance, even on a slow first paint.
+    var greetingStarted = false;
     // (and if the loading screen ever goes some other way, they go with it)
     var goes = new MutationObserver(function () {
+      if (!greetingStarted && holding && !released && loader.classList.contains('is-go')) {
+        greetingStarted = true;
+        greeting.start(750);
+      }
       if (loader.classList.contains('is-smiling') || loader.classList.contains('is-flying') || !loader.isConnected ||
           !root.classList.contains('is-loading')) {
         if (picker && picker.isConnected) fadeOut(picker, 300);

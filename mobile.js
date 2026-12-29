@@ -10,7 +10,7 @@
   'use strict';
   const mx = document.getElementById('mx');
   if (!mx) return;
-  const phone = matchMedia('(max-width: 719px)');
+  const phone = matchMedia('(max-width: 719px), (hover: none), (pointer: coarse)');
   // Sheets transfer focus when opened and closed, including after a tap.
   addEventListener('pointerdown', () => {
     if (phone.matches) document.documentElement.classList.add('mx-pointer');
@@ -77,9 +77,21 @@
     enter(panels[i]);
     fit();
   };
-  // Leaving the bar where it was found: the dock stays, the tabs sit just above it.
+  // Wide touch screens keep the header at the top. Only a bottom bar
+  // should lift the tabs and the fade behind them.
   const nav = document.getElementById('siteNav');
-  const dock = () => { if (!phone.matches || !nav) return; const r = nav.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--mx-dock', Math.max(0, innerHeight - r.top) + 'px'); };
+  let header = 0;
+  const dock = () => {
+    if (!phone.matches || !nav) return;
+    const r = nav.getBoundingClientRect();
+    if (!r.height) return;
+    const atTop = r.top < innerHeight / 2;
+    header = atTop ? Math.ceil(r.bottom) : 0;
+    const style = document.documentElement.style;
+    style.setProperty('--mx-header', header + 'px');
+    style.setProperty('--mx-dock', atTop ? 'env(safe-area-inset-bottom, 0px)' : Math.max(0, innerHeight - r.top) + 'px');
+  };
+  if (nav && window.ResizeObserver) new ResizeObserver(dock).observe(nav);
   let sraf = 0;
   pager.addEventListener('scroll', () => {
     cancelAnimationFrame(sraf);
@@ -87,12 +99,12 @@
     sraf = requestAnimationFrame(() => { if (jumping) return; const f = pager.scrollLeft / W(); placeInk(f); select(Math.round(f)); });
   }, { passive: true });
   const go = (i, smooth = true) => {
-    if (i === cur && !jumping) { const t = pager.getBoundingClientRect().top; if (t < 0) window.scrollTo({ top: t + scrollY - 8, behavior: reduced ? 'auto' : 'smooth' }); return; }
+    if (i === cur && !jumping) { const t = pager.getBoundingClientRect().top; if (t < header) window.scrollTo({ top: t + scrollY - header - 8, behavior: reduced ? 'auto' : 'smooth' }); return; }
     tabs.classList.add('jump'); setTimeout(() => tabs.classList.remove('jump'), 460);
     // From deep in a long panel, start the new one at its top (at once: two
     // smooth scrolls at the same time, down and across, are what stuttered).
     const top = pager.getBoundingClientRect().top;
-    if (top < 0) window.scrollTo({ top: top + scrollY - 8, behavior: 'auto' });
+    if (top < header) window.scrollTo({ top: top + scrollY - header - 8, behavior: 'auto' });
     // Hold the height while the panels slide, then settle on the new one.
     clearTimeout(jumping);
     pager.style.height = Math.max(panels[cur].offsetHeight, panels[i].offsetHeight) + 'px';
@@ -103,17 +115,17 @@
   btns.forEach((b, i) => b.addEventListener('click', () => go(i)));
   panels.forEach((p, k) => { p.inert = k !== 0; });
   if ('ResizeObserver' in window) new ResizeObserver(fit).observe(pager), panels.forEach((p) => new ResizeObserver(() => { if (p === panels[cur]) fit(); }).observe(p));
-  addEventListener('resize', () => { pager.scrollLeft = cur * W(); placeInk(cur); fit(); dock(); });
-  requestAnimationFrame(() => { placeInk(0); fit(); dock(); });
+  addEventListener('resize', () => { pager.scrollLeft = cur * W(); placeInk(cur); fit(); dock(); requestAnimationFrame(onScroll); });
+  requestAnimationFrame(() => { placeInk(0); fit(); dock(); requestAnimationFrame(onScroll); });
   setTimeout(dock, 1500);
 
   /* Bring a tab into view from anywhere: scrolled to, then switched. */
   const TAB = { experience: 0, education: 0, projects: 1, offclock: 2, skills: 3, recs: 4 };
   const show = (key) => {
     if (key === 'top') { window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); return; }
-    if (key === 'contact') { const c = $('#m-contact', mx); window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - 20, behavior: reduced ? 'auto' : 'smooth' }); return; }
+    if (key === 'contact') { const c = $('#m-contact', mx); window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - header - 20, behavior: reduced ? 'auto' : 'smooth' }); return; }
     if (!Object.hasOwn(TAB, key)) return;
-    window.scrollTo({ top: pager.getBoundingClientRect().top + scrollY - 8, behavior: reduced ? 'auto' : 'smooth' });
+    window.scrollTo({ top: pager.getBoundingClientRect().top + scrollY - header - 8, behavior: reduced ? 'auto' : 'smooth' });
     pager.scrollTo({ left: TAB[key] * W(), behavior: reduced ? 'auto' : 'smooth' });
     placeInk(TAB[key]); select(TAB[key]);
   };
@@ -328,7 +340,7 @@
   const hero = $('.mx-hero', mx);
   // The cue at the bottom of the first screen: a tap does what it says.
   const cue = $('.mx-cue', mx);
-  if (cue) cue.addEventListener('click', () => window.scrollTo({ top: pager.getBoundingClientRect().top + scrollY - 70, behavior: reduced ? 'auto' : 'smooth' }));
+  if (cue) cue.addEventListener('click', () => window.scrollTo({ top: pager.getBoundingClientRect().top + scrollY - Math.max(70, header + 8), behavior: reduced ? 'auto' : 'smooth' }));
   const stops = $$('.mx-stop', mx);
   const rvs = [...$$('.mx-contact > *, .mx-tt, .mx-foot', mx)];
   rvs.forEach((el, i) => { el.setAttribute('data-rv', ''); });

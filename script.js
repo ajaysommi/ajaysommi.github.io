@@ -468,7 +468,8 @@ const onScrollFrame = (() => {
 
     /* On a desktop the mark is drawn into the logo like a window into the Dock,
        gently (see flyPieces); on a phone it flies as one soft body (see flySoft). */
-    const phone = matchMedia('(max-width: 719px)').matches;
+    const phone = matchMedia('(max-width: 719px), (hover: none), (pointer: coarse)').matches;
+    const paintedDesktop = !phone && !!el.querySelector('.town-paint-paper');
     const BLINK = 400, HOLD = 60, FLIGHT = 720;     // (FLIGHT times the page's pieces settling in)
     const TS = BLINK + HOLD;                 // when the flight begins
     const MOVE = 620, SETTLE = phone ? 240 : 100, XFADE = 100;
@@ -488,12 +489,20 @@ const onScrollFrame = (() => {
     // The eye blinks once, closing quickly and opening slowly, about its own centre.
     const eyeBox = eye.getBoundingClientRect();
     eye.style.transformOrigin = `${(from.x - eyeBox.left).toFixed(1)}px ${(from.y - eyeBox.top).toFixed(1)}px`;
-    anims.push(ani(eye, [
+    // WebKit may discard a filled SVG entrance transform when another
+    // transform starts on that SVG. Blink the inner dot independently.
+    const pupil = paintedDesktop && eye.querySelector('circle');
+    if (pupil) {
+      pupil.style.transformBox = 'fill-box';
+      pupil.style.transformOrigin = 'center';
+    }
+    const blink = ani(pupil || eye, [
       { transform: 'scale(1, 1)', easing: 'cubic-bezier(.5, 0, .8, .4)' },
       { transform: 'scale(1.06, .07)', offset: .3, easing: 'linear' },
       { transform: 'scale(1.06, .07)', offset: .42, easing: 'cubic-bezier(.2, .6, .3, 1)' },
       { transform: 'scale(1, 1)' },
-    ], { duration: BLINK }));
+    ], { duration: BLINK });
+    anims.push(blink);
 
     // The mark stays exactly where it is through the blink and the pause, then
     // goes: shrinking onto the nav's logo, its dot landing on the logo's dot.
@@ -666,7 +675,7 @@ const onScrollFrame = (() => {
       ], { duration: D, ...fx }));
     };
 
-    if (!phone && el.querySelector('.town-paint-paper') && /Chrome\//.test(navigator.userAgent)) {
+    if (paintedDesktop) {
       // Keep the painted pieces on one moving layer while the street pans beneath them.
       const start = 'translate3d(0, 0, 0) scale(1)';
       const end = `translate3d(${dx}px, ${dy}px, 0) scale(${sc})`;
@@ -804,10 +813,28 @@ const onScrollFrame = (() => {
 
     return () => {
       el.classList.add('is-flying');
-      staged.forEach((an) => an.play());
+      const play = (offset = 0) => {
+        setTimeout(() => el.classList.add('is-revealing'), Math.round(TS + FLIGHT * .4 - offset));
+        staged.forEach(an => {
+          if (offset) an.currentTime = offset;
+          an.play();
+        });
+      };
+      if (pupil) {
+        // A busy frame can skip the entire closed interval. Drive the
+        // downstroke to its stop, then leave it there across a paint before
+        // releasing the common clock for the reopening and the flight.
+        const closed = BLINK * .3;
+        const start = document.timeline.currentTime ?? performance.now();
+        const closeEye = now => {
+          const t = Math.max(0, now - start);
+          blink.currentTime = Math.min(t, closed);
+          if (t < closed) requestAnimationFrame(closeEye);
+          else requestAnimationFrame(next => play(Math.min(next - start, BLINK * .42)));
+        };
+        requestAnimationFrame(closeEye);
+      } else play();
       if (tileCard) tileCard.classList.add('is-arriving');
-      // The hero text and the background begin once the paper is half gone.
-      setTimeout(() => el.classList.add('is-revealing'), Math.round(TS + FLIGHT * .4));
 
       // Every step has a timer behind it, so it ends even if a promise never does.
       const settle = (list, cb, ms) => {
@@ -864,15 +891,8 @@ const onScrollFrame = (() => {
     if (lifted || ready || reduced || typeof el.animate !== 'function' || !smilePath) return;
     try { ready = openFlight(); } catch { ready = fade; }
   };
-  const prepareTown = () => {
-    if (!el.querySelector('.town-paint-paper') || el.hasAttribute('data-town-ready')) return false;
-    el.setAttribute('data-town-ready', '');
-    el.dispatchEvent(new Event('town:prepare'));
-    return true;
-  };
   const lift = () => {
     if (lifted) return;
-    prepareTown();
     lifted = true;
     if (reduced || typeof el.animate !== 'function' || !smilePath) { fade(); return; }
     try {
@@ -898,20 +918,31 @@ const onScrollFrame = (() => {
   const built = document.readyState === 'loading'
     ? new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }))
     : Promise.resolve();
+  // Slow SVG layout can consume the entire fallback before the first
+  // animated frame. Start both safeguards when the entrance actually runs.
+  const entrance = new Promise(resolve => {
+    if (reduced || el.classList.contains('is-go')) { resolve(); return; }
+    const observer = new MutationObserver(() => {
+      if (!el.classList.contains('is-go')) return;
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
   /* And for the mark to finish assembling, plus a beat to be seen whole,
      so it is never cut off partway on a fast first load. */
   const markDone = new Promise((r) => {
     const dot = el.querySelector('.mk-dot');
     if (!dot || reduced) { r(); return; }
     dot.addEventListener('animationend', () => setTimeout(r, 380), { once: true });
-    setTimeout(r, 2600);
+    entrance.then(() => setTimeout(r, 2600));
   });
   // And for the bar to finish filling and bouncing (it takes longer on phones).
   const barDone = new Promise((r) => {
     const bar = el.querySelector('.m-load-line');
     if (!bar || reduced) { r(); return; }
     bar.addEventListener('animationend', (e) => { if (e.target === bar) setTimeout(r, 60); });
-    setTimeout(r, 2800);
+    entrance.then(() => setTimeout(r, 2800));
   });
   /* The full bar then bends into a smile and rests a moment, and the reveal
      begins as the bend settles. */
@@ -923,20 +954,27 @@ const onScrollFrame = (() => {
   });
   /* The flight is prepared as soon as the bar and the mark are done, before
      the smile, while nothing on the page is moving. */
-  const assetsReady = Promise.all([built, fonts, markDone, barDone]).then(() => {
-    const paintedTown = !reduced && matchMedia('(min-width: 720px)').matches && prepareTown();
-    if (paintedTown) {
+  // The opening route is prepared before the bar. Give fonts and opening
+  // art one shared budget from startup, even if the picker stays up for minutes.
+  // The bar, language choice and smile still finish on their own clocks.
+  const townBudget = !reduced && el.querySelector('.town-paint-paper') &&
+    matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)').matches
+    ? new Promise(resolve => setTimeout(resolve, 1650)) : null;
+  const fontReady = townBudget ? Promise.race([fonts, townBudget]) : fonts;
+  const assetsReady = Promise.all([built, fontReady]).then(() => {
+    if (el.townArt) {
       /* The town's pictures along the opening pan arrive and decode behind the
          paper first: a moment longer on the loader for a pan that never draws
          a picture for the first time. A slow picture is not waited on long. */
-      const art = el.townArt ? Promise.race([el.townArt, new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve();
+      const art = Promise.race([el.townArt, townBudget || new Promise((r) => setTimeout(r, 2500))]);
       return art.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     }
   });
   // Bound asset preparation only. A timeout must never start a second flight
   // or skip the language gate, the completed bar, or the smile.
   const assetLimit = el.querySelector('.town-paint-paper') ? 6500 : 4000;
-  Promise.race([assetsReady, new Promise(resolve => setTimeout(resolve, assetLimit))])
+  const assets = Promise.race([assetsReady, new Promise(resolve => setTimeout(resolve, assetLimit))]);
+  Promise.all([assets, markDone, barDone])
     .then(() => window.SiteI18N?.gate())
     .then(() => { prepare(); return new Promise(resolve => requestAnimationFrame(resolve)); })
     .then(smile).then(finish);
@@ -1503,7 +1541,7 @@ syncLogoTheme();
       // Park in the middle copy so there is room to scroll both directions.
       // A little short of the set's start, so the logos open a bit further
       // to the right; on a desktop further still.
-      setScroll(setW * midSet - (matchMedia('(min-width: 720px)').matches ? 200 : 70));
+      setScroll(setW * midSet - (matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)').matches ? 200 : 70));
       parked = true;
     } else {
       // Already running: keep the reader's place, just pull it back in range.
@@ -4264,7 +4302,7 @@ if (window.self === window.top) console.log(
 
   /* ---- the year ---- */
   const yr = wrap.querySelector('.era-yr');
-  const phone = matchMedia('(max-width: 719px)');
+  const phone = matchMedia('(max-width: 719px), (hover: none), (pointer: coarse)');
   const years = () => (phone.matches ? ['2000', '2003', '2007'] : ['1977', '1984', '1998', '2007']);
   const light = (y) => wrap.querySelectorAll('.era-dv').forEach((d) => d.classList.toggle('is-on', d.dataset.y === y && getComputedStyle(d).display !== 'none'));
   const land = (y) => { yr.textContent = y; yr.dataset.y = y; yr.classList.remove('is-scramble'); light(y); };
