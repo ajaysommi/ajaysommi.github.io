@@ -96,21 +96,24 @@
   pager.addEventListener('scroll', () => {
     cancelAnimationFrame(sraf);
     // While a tapped tab slides into place, the panels it passes are left alone.
-    sraf = requestAnimationFrame(() => { if (jumping) return; const f = pager.scrollLeft / W(); placeInk(f); select(Math.round(f)); });
+    sraf = requestAnimationFrame(() => { if (jumping) return; const f = pager.scrollLeft / W(); placeInk(f); select(clamp(Math.round(f), 0, panels.length - 1)); });
   }, { passive: true });
-  const go = (i, smooth = true) => {
-    if (i === cur && !jumping) { const t = pager.getBoundingClientRect().top; if (t < header) window.scrollTo({ top: t + scrollY - header - 8, behavior: reduced ? 'auto' : 'smooth' }); return; }
+  const go = (i, smooth = true, align = true) => {
+    if (i === cur && !jumping) { if (!align) return; const t = pager.getBoundingClientRect().top; if (t < header) window.scrollTo({ top: t + scrollY - header - 8, behavior: reduced ? 'auto' : 'smooth' }); return; }
     tabs.classList.add('jump'); setTimeout(() => tabs.classList.remove('jump'), 460);
     // From deep in a long panel, start the new one at its top (at once: two
     // smooth scrolls at the same time, down and across, are what stuttered).
     const top = pager.getBoundingClientRect().top;
-    if (top < header) window.scrollTo({ top: top + scrollY - header - 8, behavior: 'auto' });
+    if (align && top < header) window.scrollTo({ top: top + scrollY - header - 8, behavior: 'auto' });
     // Hold the height while the panels slide, then settle on the new one.
     clearTimeout(jumping);
     pager.style.height = Math.max(panels[cur].offsetHeight, panels[i].offsetHeight) + 'px';
-    jumping = setTimeout(() => { jumping = 0; fit(); }, smooth && !reduced ? 560 : 0);
+    // Only slide to a neighbour. Long native scrolls can still be crossing
+    // an intermediate panel when the height lock expires on a wide tablet.
+    const slide = smooth && !reduced && Math.abs(pager.scrollLeft / W() - i) <= 1.01;
+    jumping = setTimeout(() => { jumping = 0; fit(); }, slide ? 560 : 0);
     placeInk(i); select(i);
-    pager.scrollTo({ left: i * W(), behavior: smooth && !reduced ? 'smooth' : 'auto' });
+    pager.scrollTo({ left: i * W(), behavior: slide ? 'smooth' : 'instant' });
   };
   btns.forEach((b, i) => b.addEventListener('click', () => go(i)));
   panels.forEach((p, k) => { p.inert = k !== 0; });
@@ -126,8 +129,7 @@
     if (key === 'contact') { const c = $('#m-contact', mx); window.scrollTo({ top: c.getBoundingClientRect().top + scrollY - header - 20, behavior: reduced ? 'auto' : 'smooth' }); return; }
     if (!Object.hasOwn(TAB, key)) return;
     window.scrollTo({ top: pager.getBoundingClientRect().top + scrollY - header - 8, behavior: reduced ? 'auto' : 'smooth' });
-    pager.scrollTo({ left: TAB[key] * W(), behavior: reduced ? 'auto' : 'smooth' });
-    placeInk(TAB[key]); select(TAB[key]);
+    go(TAB[key], false, false);
   };
   // A section link from the résumé can also arrive in the phone layout.
   const section = location.hash.slice(1);

@@ -6,7 +6,7 @@ window.createTownGreeting = function (onRevealChoices) {
     ['fr', 'Bonjour'], ['de', 'Guten Tag'], ['hi', 'नमस्कार'], ['zh', '您好']];
   const glyphs = {
     H: [37, 'M10 8 Q8 24 4 45', 'M35 6 Q31 22 29 44', 'M5 29 Q18 25 33 25'],
-    G: [39, 'M35 13 C32 -1 10 8 6 29 S21 51 31 36 L33 27 Q26 27 21 29'],
+    G: [39, 'M35 13 C32 -1 10 8 6 29 C2 50 21 51 31 36 L33 27 Q26 27 21 29'],
     S: [32, 'M31 12 C28 0 7 8 9 19 C10 26 29 26 26 36 C23 49 6 49 3 40'],
     B: [36, 'M10 9 Q9 24 4 45', 'M6 11 C38 -3 43 21 13 26 C45 17 37 50 5 44'],
     T: [34, 'M3 11 Q18 6 37 9', 'M22 9 Q18 24 14 44'],
@@ -53,22 +53,58 @@ window.createTownGreeting = function (onRevealChoices) {
   }
   let frame, timer, index = 0;
   const height = 78;
+  // Flatten the M/L/Q/C brush paths once. Repeated getPointAtLength calls
+  // made the browser walk the same curve hundreds of times per word.
+  const pathsByShape = new Map();
+  function sample(d) {
+    if (pathsByShape.has(d)) return pathsByShape.get(d);
+    const tokens = d.match(/[MLQC]|-?(?:\d*\.)?\d+(?:e[+-]?\d+)?/g);
+    let i = 0, length = 0;
+    const point = () => [+tokens[i++], +tokens[i++]];
+    const points = [];
+    function add(x, y) {
+      const last = points.at(-1);
+      if (last) length += Math.hypot(x - last.x, y - last.y);
+      points.push({ x, y, length });
+    }
+    while (i < tokens.length) {
+      const cmd = tokens[i++];
+      if (cmd === 'M' || cmd === 'L') { add(...point()); continue; }
+      const { x, y } = points.at(-1);
+      const [ax, ay] = point(), [bx, by] = point();
+      const cubic = cmd === 'C';
+      const [cx, cy] = cubic ? point() : [bx, by];
+      for (let k = 1; k <= 24; k++) {
+        const t = k / 24, u = 1 - t;
+        if (cubic) add(u**3*x + 3*u*u*t*ax + 3*u*t*t*bx + t**3*cx,
+                       u**3*y + 3*u*u*t*ay + 3*u*t*t*by + t**3*cy);
+        else add(u*u*x + 2*u*t*ax + t*t*bx, u*u*y + 2*u*t*ay + t*t*by);
+      }
+    }
+    const samples = [], steps = Math.max(1, Math.ceil(length / .75));
+    let j = 1;
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps, distance = length * t;
+      while (j < points.length - 1 && points[j].length < distance) j++;
+      const a = points[j - 1], b = points[j];
+      const f = (distance - a.length) / (b.length - a.length || 1);
+      samples.push({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f,
+        pressure: .52 + .48 * Math.sin(Math.PI * t) ** .6, t });
+    }
+    const shape = { length, samples };
+    pathsByShape.set(d, shape);
+    return shape;
+  }
   function paint() {
     const [code, word] = words[index++ % words.length];
     if (!output) { box.textContent = word; onRevealChoices?.(); return; }
     const strokes = [];
     let width = 10, time = 0;
     function stroke(d, x, y) {
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', d);
-      const length = path.getTotalLength();
+      const { length, samples } = sample(d);
       const duration = 21 + length * 1.18;
-      const steps = Math.max(1, Math.ceil(length / .75));
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const pt = path.getPointAtLength(t * length);
-        const pressure = .52 + .48 * Math.sin(Math.PI * t) ** .6;
-        strokes.push({ x: x + pt.x, y: y + pt.y, pressure, at: time + duration * t });
+      for (const pt of samples) {
+        strokes.push({ x: x + pt.x, y: y + pt.y, pressure: pt.pressure, at: time + duration * pt.t });
       }
       time += duration + 11;
     }

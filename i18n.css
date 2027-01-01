@@ -50,16 +50,18 @@ html.lang-hold .m-load-line i { animation-play-state: paused; }
 .lang-pick .lang-marks { position: absolute; inset: 0; display: block; }
 .lang-pick .lang-entry {
   position: absolute;
-  --angle: calc(var(--start) + var(--orbit-angle, 0deg));
-  left: calc(50% + 40% * cos(var(--angle)));
-  top: calc(50% + 48% * sin(var(--angle)));
+  left: 50%;
+  top: 50%;
+  --radius: min(36.4vw, 276px);
+  transform: scaleY(var(--orbit-ratio, .66)) rotate(var(--start)) translateX(var(--radius))
+             rotate(calc(-1 * var(--start))) scaleY(var(--orbit-inverse, 1.515));
   width: clamp(84px, 14vh, 110px);
   font-size: clamp(14px, 2.2vh, 17px);
   translate: -50% -50%;
 }
 /* Sample an opposing color rotation at each moving button. */
 .lang-pick .lang-entry::before {
-  --water-share: calc(50% + 40% * cos(var(--angle) + var(--orbit-angle, 0deg)));
+  --water-share: calc(50% + 40% * cos(var(--start) + 2 * var(--orbit-angle, 0deg)));
   background-color: color-mix(in srgb, var(--mark-water) var(--water-share), var(--mark-moss));
 }
 .lang-pick .lang-entry:nth-child(1) { --start: -120deg; }
@@ -123,19 +125,29 @@ html.lang-hold .m-load-line i { animation-play-state: paused; }
 @media (prefers-reduced-motion: no-preference) {
   .lang-entry::before { transition: opacity .2s ease, transform .22s ease; }
   html:not([data-motion="reduced"]) .lang-pick.is-ready .lang-entry {
-    animation: lang-launch .62s cubic-bezier(.18,.85,.28,1.08) var(--launch-delay, 0ms) backwards;
+    animation: lang-launch .62s cubic-bezier(.18,.85,.28,1.08) var(--launch-delay, 0ms) backwards,
+               lang-turn 180s linear 1s infinite;
   }
   html:not([data-motion="reduced"]) .lang-pick.is-ready .lang-marks {
-    animation: lang-orbit 180s linear 1s infinite;
+    animation: lang-orbit 180s steps(180) 1s infinite;
+  }
+  html:not([data-motion="reduced"]) .lang-pick.is-ready .lang-marks:is(:focus-within, :has(.lang-entry:hover)) .lang-entry {
+    animation-play-state: running, paused;
   }
   html:not([data-motion="reduced"]) .lang-pick.is-ready .lang-marks:is(:focus-within, :has(.lang-entry:hover)) {
     animation-play-state: paused;
   }
   @keyframes lang-launch {
-    from { left: 50%; top: 50%; scale: .18; rotate: -9deg; opacity: 0; }
+    from { transform: scale(.18) rotate(-9deg); opacity: 0; }
     18% { opacity: 0; }
     55% { opacity: .42; }
-    to { scale: 1; rotate: 0deg; opacity: 1; }
+    to { opacity: 1; }
+  }
+  @keyframes lang-turn {
+    from { transform: scaleY(var(--orbit-ratio, .66)) rotate(var(--start)) translateX(var(--radius))
+                      rotate(calc(-1 * var(--start))) scaleY(var(--orbit-inverse, 1.515)); }
+    to { transform: scaleY(var(--orbit-ratio, .66)) rotate(calc(var(--start) + 360deg)) translateX(var(--radius))
+                    rotate(calc(-360deg - var(--start))) scaleY(var(--orbit-inverse, 1.515)); }
   }
   @keyframes lang-orbit { from { --orbit-angle: 0deg; } to { --orbit-angle: 360deg; } }
 }
@@ -149,7 +161,12 @@ html.lang-hold .m-load-line i { animation-play-state: paused; }
   -webkit-user-drag: none;
   -webkit-touch-callout: none;
 }
-html.is-loading body { -webkit-user-select: none; user-select: none; }
+/* Desktop town art already disables selection. Avoid invalidating its
+   entire SVG tree when the loader releases the page. */
+html.classic.is-loading body { -webkit-user-select: none; user-select: none; }
+@media (max-width: 719px), (hover: none), (pointer: coarse) {
+  html.is-loading body { -webkit-user-select: none; user-select: none; }
+}
 html.lang-hold .page-loader { pointer-events: auto; }
 
 /* Language in Sommiville's menu: a small window on the town's postcard paper,

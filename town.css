@@ -33,11 +33,7 @@
 
 .tw-stage { position: relative; aspect-ratio: 1200 / 600; border: 1px solid var(--stroke); border-radius: var(--r-xl, 22px); overflow: clip; background: var(--tw-grass); isolation: isolate; }
 .tw-scene { position: relative; z-index: 0; display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
-/* No will-change on the camera's layers: Chrome then keeps every tile at the
-   sharpness of the closest zoom it has shown, and after a zoom back out it
-   ran out of tile memory (over a gigabyte at 2x) and showed holes for a
-   frame or two as the camera landed. The transform below is 3D, so they are
-   still layers of their own. */
+/* The camera controls layer promotion and the resolution of each slice. */
 .tw-plane { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
 .tw-slice { position: absolute; left: 0; top: 0; width: 100%; height: 100%; contain: strict; transform-origin: 0 0; }
 .tw-slice > svg { display: block; width: 100%; height: 100%; fill: #1b1c21; pointer-events: none; }
@@ -45,6 +41,21 @@
 .tw-slice.tw-culled { visibility: hidden; content-visibility: hidden; }
 .tw-mono { font-family: var(--font-mono); }
 .tw-ol { stroke: var(--tw-line); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+
+.page-loader.town-wait .m-load-line,
+.page-loader.town-wait .m-load-line i { animation-play-state: paused; }
+.town-load-note {
+  position: absolute; top: calc(100% + 16px); left: 50%; translate: -50% 0;
+  white-space: nowrap; color: var(--ink); opacity: 0;
+  font: 700 13px/1.5 Nunito, system-ui, sans-serif;
+  transition: opacity .2s ease;
+}
+.town-load-note.visible { opacity: .68; }
+
+/* Keep the wink independent of the SVG drop and the flight of the whole mark. */
+.m-load-mark .mk-eye { position: absolute; inset: 0; }
+.town-painted .m-load-mark.mk-landed .mk { will-change: auto; }
+.town-painted .mk-eye { will-change: transform; }
 
 /* ---------------------------------------------------------- sky and land */
 .tw-sky-n, .tw-moon, .tw-stars { opacity: 0; transition: opacity .6s; }
@@ -230,7 +241,7 @@
    including the frame where the card finishes sliding. */
 .tw-panel { position: absolute; z-index: 4; top: 14px; bottom: 14px; right: 14px; width: min(390px, 40%); display: flex; flex-direction: column; border: 1px solid var(--stroke); border-radius: 18px; --panel-paper: var(--bg); background: var(--panel-paper); box-shadow: 0 24px 60px -24px rgba(0, 0, 0, .45); color: var(--ink); opacity: 0; transform: translate3d(24px, 0, 0); transition: opacity .35s, transform .5s cubic-bezier(.2, .8, .2, 1); }
 /* Clip the animated year and native scrollbar to the panel’s rounded edge. */
-.tw-panel { overflow: hidden; }
+.tw-panel { overflow: hidden; contain: layout paint; }
 .tw-panel[hidden] { display: none; }
 .tw-panel.left { right: auto; left: 14px; transform: translate3d(-24px, 0, 0); }
 .tw-panel.open { opacity: 1; transform: translate3d(0, 0, 0); }
@@ -335,7 +346,7 @@
    the camera can crop it. SVG resources can still load in parallel. */
 html.is-loading #town:not(.tw-mounted) .tw-scene { display: none; }
 .tw-offstage, .tw-offstage::before, .tw-offstage::after { animation-play-state: paused !important; }
-.tw-hit rect { fill: transparent; pointer-events: all; }
+.tw-hit { fill: transparent; stroke: none; pointer-events: all; }
 .tw-nohit { pointer-events: none; }
 
 /* ---------------------------------------------------------- additions */
@@ -893,7 +904,7 @@ html.is-loading #town:not(.tw-mounted) .tw-scene { display: none; }
 .tw-pine1 { fill: color-mix(in srgb, #dfe8ec calc(var(--snow) * 100%), var(--tw-pine1)); }
 .tw-pine2 { fill: color-mix(in srgb, #9fb6ad calc(var(--snow) * 100%), var(--tw-pine2)); }
 .tw-tuft { fill: none; stroke-width: .8; stroke-linecap: round; opacity: .8; stroke: color-mix(in srgb, #e9eff3 calc(var(--snow) * 100%), color-mix(in srgb, var(--fall-tuft) calc(var(--fall) * 100%), var(--tw-tuft))); }
-.tw-flowers { opacity: calc(1 - var(--snow)); }
+
 .tw-snowcap { fill: #fbfdff; transform: scaleY(var(--snow)); transform-box: fill-box; transform-origin: 50% 100%; pointer-events: none; }
 /* Grow the snow along the curved roof without flattening the curve. */
 .tw-roof-snow {
@@ -1328,7 +1339,7 @@ html.is-loading #experience .tw-stage { background: var(--bg); }
 /* round 15 */
 /* the corner bar: nearly solid, frosted */
 @media (min-width: 720px) and (hover: hover) and (pointer: fine) {
-  html:not(.classic) .tw-bar > .glass { background: color-mix(in oklab, var(--surface-solid, var(--surface)) 93%, transparent); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
+  html:not(.classic) .tw-bar > .glass { background: color-mix(in oklab, var(--surface-solid, var(--surface)) 93%, transparent); }
 }
 /* the cards: one warm face throughout, a touch larger and fuller, even spacing */
 .tw-panel:not(.tw-postcard, .tw-mail-panel) .tw-panel-in, .tw-panel:not(.tw-postcard, .tw-mail-panel) .tw-panel-in *, .tw-nav button { font-family: 'Nunito', ui-rounded, system-ui, sans-serif !important; }
@@ -1479,14 +1490,21 @@ html.is-loading #experience .tw-stage { background: var(--bg); }
 /* text picked out in a card takes the card's own color */
 .tw-panel ::selection { background: color-mix(in oklab, var(--tint) 26%, transparent); color: inherit; }
 [data-theme="midnight"] .tw-panel ::selection, [data-theme="terminal"] .tw-panel ::selection { background: color-mix(in oklab, var(--tint) 45%, transparent); }
+/* Keep the trees from breaking the entire lawn into composited pieces
+   when a zoom finishes on high-density Chrome displays. Leave the billboard
+   bars running below, so the ground SVG keeps its layer through the return. */
+.tw-live-camera .tw-canopy { animation: none; }
 /* while the view zooms, the little looping effects (twinkles, blinks, sway)
    stop: Chrome gives each running one a layer of its own and cuts the street
    into dozens of pieces around them, every one redrawn at every step of a
    zoom (the stalls and the odd blank frame). Pausing isn't enough, the
    layers stay; stopped, the street is drawn as one. Anything that would
    visibly jump on restarting (clouds, the gator, the butterfly) keeps going. */
-.tw-zooming :is(.tw-pin-ring, .tw-canopy, .tw-led, .tw-led-on, .tw-bulb2, .tw-haz-glow, .tw-haz, .tw-laser, .tw-beacon, .tw-pt-mote, .tw-spotcone, .tw-pool, .tw-flame, .tw-anim, .tw-eyes, .tw-bfly-w, .tw-tvp, .tw-tvball, .tw-tvglow, .tw-rec, .tw-ringlight, .tw-fireglow, .tw-hot-tip, .tw-lid, .tw-vision, .tw-rover-bob, .tw-cctv-head, .tw-cone, .tw-dish, .tw-lidflap, .tw-pt-swirl) { animation-name: none !important; }
+.tw-zooming :is(.tw-pin-ring, .tw-canopy, .tw-led, .tw-led-on, .tw-bulb2, .tw-haz-glow, .tw-haz, .tw-laser, .tw-beacon, .tw-pt-mote, .tw-spotcone, .tw-pool, .tw-flame, .tw-anim:not(.tw-live-camera .tw-bars rect), .tw-eyes, .tw-bfly-w, .tw-tvp, .tw-tvball, .tw-tvglow, .tw-rec, .tw-ringlight, .tw-fireglow, .tw-hot-tip, .tw-lid, .tw-vision, .tw-rover-bob, .tw-cctv-head, .tw-cone, .tw-dish, .tw-lidflap, .tw-pt-swirl) { animation-name: none !important; }
 .tw-zooming .tw-dash { animation-name: none !important; }
+/* Cloud drift is painted on the CPU. Keep its phase while the camera
+   moves, so the sky can travel as a single already-painted layer. */
+.tw-moving .tw-cloud, .tw-zooming .tw-cloud { animation-play-state: paused; }
 /* the clouds drift without layers of their own: they're behind everything, so
    their layers split the whole street in Chrome (visibility can't run on the
    compositor, so the drift is drawn the ordinary way; six small clouds, cheap) */
@@ -1888,8 +1906,8 @@ html.is-loading #experience .tw-stage { background: var(--bg); }
 :is([data-theme="midnight"], [data-theme="terminal"]) .tw-memory-card { background: #2d261f; color: #f5e5c8; border-color: #776347; }
 @media (prefers-reduced-motion: reduce) { .tw-memory-card { transition: none; } }
 
-/* Avoid blurring a different part of the street behind the bar every frame. */
-html:not(.classic):has(.tw-scene.tw-zooming) .tw-bar > header.nav.glass {
+/* The opaque paper tint needs no live backdrop during street movement. */
+html:not(.classic) .tw-bar > header.nav.glass {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -1955,36 +1973,6 @@ html:not(.classic):has(.tw-scene.tw-zooming) .tw-bar > header.nav.glass {
   }
   @keyframes town-lay-pigment { to { clip-path: inset(-2% -1% -2% -1%); } }
 }
-
-/* Chrome captures the scene at viewport size. Both views follow one camera
-   path while the cards, weather controls and navigation stay live above it. */
-.tw-scene.tw-capture-viewport { contain: layout paint; overflow: clip; }
-/* Keep the capture group stationary, including its first and last frames.
-   Each image owns its full transform so the close-up starts at identity. */
-.tw-return-capture::view-transition-group(root) { animation: none; }
-.tw-return-capture::view-transition-new(root),
-.tw-return-capture::view-transition-old(root) {
-  transform-origin: 0 0;
-  mix-blend-mode: normal;
-  animation: tw-return-wide var(--return-ms) cubic-bezier(.65,0,.35,1) both;
-}
-.tw-return-capture::view-transition-old(root) {
-  z-index: 1;
-  animation-name: tw-return-close, tw-return-detail;
-  animation-timing-function: cubic-bezier(.65,0,.35,1), linear;
-}
-/* Chrome can drop the wall from the close-up snapshot for ADT and Toyota.
-   Zoom the intact street image alone, keeping the same camera path. */
-.tw-return-showroom::view-transition-old(root) { display: none; }
-/* The close-up capture can lose individual showroom tiles in either
-   direction. Enlarge the intact street, then reveal the live detail. */
-.tw-approach::view-transition-old(root) {
-  animation: tw-return-wide var(--return-ms) cubic-bezier(.65,0,.35,1) reverse both;
-}
-.tw-approach::view-transition-new(root) { display: none; }
-@keyframes tw-return-wide { from { transform: var(--return-start); } to { transform: none; } }
-@keyframes tw-return-close { from { transform: none; } to { transform: var(--return-inset); } }
-@keyframes tw-return-detail { 0%, 20% { opacity: 1; } 80%, 100% { opacity: 0; } }
 
 @media (min-width: 720px) and (hover: hover) and (pointer: fine) {
   html:not(.classic) .town-paint-paper::before {

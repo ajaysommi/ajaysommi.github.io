@@ -363,6 +363,7 @@ const onScrollFrame = (() => {
   const root = document.documentElement;
   const inputLock = new AbortController();
   const unlock = () => {
+    if (el) delete el.townArt;
     inputLock.abort();
     root.classList.remove('is-loading');
   };
@@ -488,14 +489,10 @@ const onScrollFrame = (() => {
 
     // The eye blinks once, closing quickly and opening slowly, about its own centre.
     const eyeBox = eye.getBoundingClientRect();
-    eye.style.transformOrigin = `${(from.x - eyeBox.left).toFixed(1)}px ${(from.y - eyeBox.top).toFixed(1)}px`;
-    // WebKit may discard a filled SVG entrance transform when another
-    // transform starts on that SVG. Blink the inner dot independently.
-    const pupil = paintedDesktop && eye.querySelector('circle');
-    if (pupil) {
-      pupil.style.transformBox = 'fill-box';
-      pupil.style.transformOrigin = 'center';
-    }
+    // The painted dot drops inside a separate HTML layer. Compressing
+    // that layer leaves the SVG and its completed entrance untouched.
+    const pupil = paintedDesktop && eye.closest('.mk-eye');
+    (pupil || eye).style.transformOrigin = `${(from.x - eyeBox.left).toFixed(1)}px ${(from.y - eyeBox.top).toFixed(1)}px`;
     const blink = ani(pupil || eye, [
       { transform: 'scale(1, 1)', easing: 'cubic-bezier(.5, 0, .8, .4)' },
       { transform: 'scale(1.06, .07)', offset: .3, easing: 'linear' },
@@ -754,7 +751,7 @@ const onScrollFrame = (() => {
     ];
     const entrances = [];
     let latest = D, tileCard = null;
-    {
+    if (!paintedDesktop) {
       const Lq = Math.hypot(dx, dy) || 1, qx = dx / Lq, qy = dy / Lq;
       /* What counts as on screen reaches past innerHeight: Safari on an
          iPhone shows the page through its toolbar, down past even the large
@@ -825,12 +822,15 @@ const onScrollFrame = (() => {
         // downstroke to its stop, then leave it there across a paint before
         // releasing the common clock for the reopening and the flight.
         const closed = BLINK * .3;
-        const start = document.timeline.currentTime ?? performance.now();
+        // Start on the first painted frame, not the preceding timer.
+        // A late frame can advance at most a third of the downstroke.
+        let previous, elapsed = 0;
         const closeEye = now => {
-          const t = Math.max(0, now - start);
-          blink.currentTime = Math.min(t, closed);
-          if (t < closed) requestAnimationFrame(closeEye);
-          else requestAnimationFrame(next => play(Math.min(next - start, BLINK * .42)));
+          elapsed += Math.min(closed / 3, now - (previous ?? now));
+          previous = now;
+          blink.currentTime = Math.min(elapsed, closed);
+          if (elapsed < closed) requestAnimationFrame(closeEye);
+          else requestAnimationFrame(next => play(Math.min(closed + next - now, BLINK * .42)));
         };
         requestAnimationFrame(closeEye);
       } else play();
@@ -859,7 +859,7 @@ const onScrollFrame = (() => {
         el.classList.add('is-revealing', 'is-done');
         setTimeout(() => {
           anims.forEach((a) => { if (a !== homeAnim) { try { a.cancel(); } catch {} } });
-          eye.style.transformOrigin = markBox.style.transformOrigin = '';
+          (pupil || eye).style.transformOrigin = markBox.style.transformOrigin = '';
         }, 140);
         /* On the town the street is still gliding down at this point, and
            taking the loader apart is a frame or two of work (Safari above
@@ -905,17 +905,30 @@ const onScrollFrame = (() => {
   const started = performance.now();
   const finish = () => setTimeout(lift, Math.max(0, minShow - (performance.now() - started)));
 
-  /* Lifts once the page is built and its fonts are in, without waiting for
-     every image: photos keep arriving behind it, but nothing the visitor
-     sees on arrival changes size once it is shown. The fonts are asked for
-     by name, every face the page uses, because document.fonts.ready alone
-     can resolve before a face has even been requested, which would let the
-     text appear in a fallback font and jump when Geist arrived. */
+  const desktopTown = el.querySelector('.town-paint-paper') &&
+    matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)').matches;
+  // Install the hold before is-go, including on explicit language links.
+  const townBar = desktopTown && !reduced && el.querySelector('.m-load-line');
+  if (townBar) el.classList.add('town-wait');
   const faces = ['400 1em Geist', '500 1em Geist', '600 1em Geist', '700 1em Geist', '400 1em "Geist Mono"', '500 1em "Geist Mono"'];
-  const fonts = document.fonts?.load
-    ? Promise.all(faces.map((f) => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready).catch(() => {})
-    : Promise.resolve();
-  const built = document.readyState === 'loading'
+  if (desktopTown) faces.push('700 1em Nunito', '800 1em Nunito');
+  // Nonblocking font stylesheets may still be in flight. Wait for the
+  // faces used by the town to be registered before requesting their weights.
+  const fonts = (async () => {
+    if (!document.fonts?.load) return;
+    if (desktopTown) {
+      const sheets = document.querySelectorAll('link[data-town-font][media="print"]');
+      await Promise.all([...sheets].map(sheet => new Promise(resolve => {
+        sheet.addEventListener('load', resolve, { once: true });
+        sheet.addEventListener('error', resolve, { once: true });
+      })));
+    }
+    await Promise.allSettled(faces.map(face => document.fonts.load(face)));
+    await document.fonts.ready;
+  })();
+  // Modules run at readyState 'interactive' before later deferred scripts.
+  // Wait for town.js to publish the preload promise before sampling it.
+  const built = document.readyState === 'loading' || (desktopTown && document.readyState !== 'complete')
     ? new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }))
     : Promise.resolve();
   // Slow SVG layout can consume the entire fallback before the first
@@ -934,16 +947,66 @@ const onScrollFrame = (() => {
   const markDone = new Promise((r) => {
     const dot = el.querySelector('.mk-dot');
     if (!dot || reduced) { r(); return; }
-    dot.addEventListener('animationend', () => setTimeout(r, 380), { once: true });
+    dot.addEventListener('animationend', () => {
+      // Retire the four filled entrance animations while the mark rests.
+      // Their underlying CSS transforms would otherwise collapse the AJ
+      // if WebKit discards an animation layer during the handoff.
+      if (el.classList.contains('town-painted')) dot.closest('.m-load-mark').classList.add('mk-landed');
+      setTimeout(r, 380);
+    }, { once: true });
     entrance.then(() => setTimeout(r, 2600));
   });
-  // And for the bar to finish filling and bouncing (it takes longer on phones).
-  const barDone = new Promise((r) => {
-    const bar = el.querySelector('.m-load-line');
-    if (!bar || reduced) { r(); return; }
-    bar.addEventListener('animationend', (e) => { if (e.target === bar) setTimeout(r, 60); });
-    entrance.then(() => setTimeout(r, 2800));
-  });
+  // Drive only the first portion of the CSS timeline. Impact is at 64%.
+  // Release both tracks together so the original rebound always runs at
+  // its designed speed, even after a slow download.
+  async function fillTown(assets) {
+    await entrance;
+    const tracks = townBar.getAnimations({ subtree: true })
+      .filter(a => a.animationName === 'm-line-hit' || a.animationName === 'm-line-fill');
+    const timings = tracks.map(track => track.effect.getTiming());
+    const captions = {
+      en: ['Sketching the streets…', 'Planting the pines…', 'Hanging the signs…'],
+      es: ['Dibujando las calles…', 'Plantando los pinos…', 'Colgando los letreros…'],
+      fr: ['Croquis des rues…', 'Plantation des pins…', 'Pose des panneaux…'],
+      de: ['Straßen zeichnen…', 'Kiefern pflanzen…', 'Schilder aufhängen…'],
+      hi: ['सड़कें बना रहे हैं…', 'चीड़ के पेड़ लगा रहे हैं…', 'बोर्ड लगा रहे हैं…'],
+      zh: ['勾勒街道…', '种下松树…', '挂上招牌…']
+    };
+    const words = captions[window.SiteI18N?.lang] || captions.en;
+    const note = document.createElement('span');
+    note.className = 'town-load-note';
+    townBar.after(note);
+    const start = performance.now();
+    let ready = false;
+    assets.then(() => { ready = true; });
+    await new Promise(resolve => {
+      let progress = 0, previous = start;
+      const advance = now => {
+        const elapsed = Math.max(0, now - start);
+        // Continue to creep towards the impact during a slow final image.
+        const goal = ready ? 1 : .24 + .6 * (el.townProgress || 0) + .15 * (1 - Math.exp(-elapsed / 5200));
+        progress = Math.min(goal, progress + Math.min(64, Math.max(0, now - previous)) / 1100);
+        previous = now;
+        tracks.forEach((track, i) => {
+          const { delay, duration } = timings[i];
+          track.currentTime = delay + duration * .59 * progress;
+        });
+        if (!ready && elapsed > 1300) {
+          const text = words[Math.floor((elapsed - 1300) / 2200) % words.length];
+          if (text !== note.textContent) note.textContent = text;
+          note.classList.add('visible');
+        }
+        if (ready) note.classList.remove('visible');
+        if (progress >= 1) resolve();
+        else requestAnimationFrame(advance);
+      };
+      requestAnimationFrame(advance);
+    });
+    el.classList.remove('town-wait');
+    await limit(Promise.allSettled(tracks.map(a => a.finished)), 2400);
+    note.remove();
+    await new Promise(resolve => setTimeout(resolve, 60));
+  }
   /* The full bar then bends into a smile and rests a moment, and the reveal
      begins as the bend settles. */
   const smile = () => new Promise((r) => {
@@ -952,30 +1015,24 @@ const onScrollFrame = (() => {
     bendSmile();
     setTimeout(r, 300);
   });
-  /* The flight is prepared as soon as the bar and the mark are done, before
-     the smile, while nothing on the page is moving. */
-  // The opening route is prepared before the bar. Give fonts and opening
-  // art one shared budget from startup, even if the picker stays up for minutes.
-  // The bar, language choice and smile still finish on their own clocks.
-  const townBudget = !reduced && el.querySelector('.town-paint-paper') &&
-    matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)').matches
-    ? new Promise(resolve => setTimeout(resolve, 1650)) : null;
-  const fontReady = townBudget ? Promise.race([fonts, townBudget]) : fonts;
-  const assetsReady = Promise.all([built, fontReady]).then(() => {
-    if (el.townArt) {
-      /* The town's pictures along the opening pan arrive and decode behind the
-         paper first: a moment longer on the loader for a pan that never draws
-         a picture for the first time. A slow picture is not waited on long. */
-      const art = Promise.race([el.townArt, townBudget || new Promise((r) => setTimeout(r, 2500))]);
-      return art.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    }
+  const limit = (promise, ms) => {
+    let timer;
+    const timeout = new Promise(resolve => { timer = setTimeout(resolve, ms); });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+  };
+  const gate = built.then(() => window.SiteI18N?.gate());
+  const assets = built.then(async () => {
+    // A failed or stalled request must never trap someone behind the paper.
+    await limit(Promise.allSettled([fonts, el.townArt]), desktopTown ? 16000 : 4000);
+    if (desktopTown) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   });
-  // Bound asset preparation only. A timeout must never start a second flight
-  // or skip the language gate, the completed bar, or the smile.
-  const assetLimit = el.querySelector('.town-paint-paper') ? 6500 : 4000;
-  const assets = Promise.race([assetsReady, new Promise(resolve => setTimeout(resolve, assetLimit))]);
-  Promise.all([assets, markDone, barDone])
-    .then(() => window.SiteI18N?.gate())
+  const barDone = townBar ? gate.then(() => fillTown(assets)) : new Promise(resolve => {
+    const bar = el.querySelector('.m-load-line');
+    if (!bar || reduced) { resolve(); return; }
+    bar.addEventListener('animationend', e => { if (e.target === bar) setTimeout(resolve, 60); });
+    entrance.then(() => setTimeout(resolve, 2800));
+  });
+  Promise.all([assets, gate, markDone, barDone])
     .then(() => { prepare(); return new Promise(resolve => requestAnimationFrame(resolve)); })
     .then(smile).then(finish);
 })();
@@ -1082,7 +1139,7 @@ syncLogoTheme();
   if (!btn) return;
   btn.addEventListener('click', () => {
     const next = THEMES[(THEMES.indexOf(root.dataset.theme) + 1) % THEMES.length];
-    // View Transitions give a free cross-fade where supported.
+    // Hold the previous palette until all the new sky and street tiles are painted.
     if (document.startViewTransition && !prefersReduced()) {
       document.startViewTransition(() => setTheme(next));
     } else {

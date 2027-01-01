@@ -71,10 +71,7 @@
   const chromium = /Chrome\//.test(navigator.userAgent);
   // This deferred script runs before the loader starts its animation on
   // DOMContentLoaded. Do the one-time SVG layout here so it cannot interrupt
-  // the bar or wink, including when a saved language skips the picker.
-  tw.classList.add('tw-mounted');
-  // Localized SVG labels can only be measured once the scene has layout.
-  document.dispatchEvent(new Event('town:signs-mounted'));
+  // the bar or wink, including when a direct language link skips the picker.
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -105,6 +102,15 @@
   const homeX = () => clamp(D.home - vw / 2, 0, Math.max(0, WORLD - vw));
   const returnX = window.SiteI18N?.returnX;
   camX = returnX == null ? homeX() : clamp(returnX, 0, Math.max(0, WORLD - vw));
+  // Establish the initial crop while the parent still has display:none.
+  // Otherwise every building gets a full SVG layout before the first pan.
+  for (const box of $$('.tw-slice[data-bounds]', scene)) {
+    const [left, , right] = box.dataset.bounds.split(' ').map(Number);
+    if (left >= camX + vw || right <= camX) box.classList.add('tw-culled');
+  }
+  tw.classList.add('tw-mounted');
+  // Localized SVG labels can only be measured once the scene has layout.
+  document.dispatchEvent(new Event('town:signs-mounted'));
   document.addEventListener('town:save-language-position', () => {
     try { sessionStorage.setItem('town-lang-x', String(camX)); } catch {}
   });
@@ -527,8 +533,9 @@ onmessage = async ({ data: j }) => {
     lit = id;
     if (id === 'adt') {
       // Read all sticker bounds before invalidating the next one's layout.
-      const filters = stickers.map(n => fitted(n, 'twGlow-adt'));
-      stickers.forEach((n, i) => { n.style.filter = filters[i]; });
+      const onstage = stickers.filter(n => !n.closest('.tw-culled'));
+      const filters = onstage.map(n => fitted(n, 'twGlow-adt'));
+      onstage.forEach((n, i) => { n.style.filter = filters[i]; });
     }
     const h = id && hotOf(id);
     if (!h) return;
@@ -593,11 +600,13 @@ onmessage = async ({ data: j }) => {
   };
   // Generous, invisible hit areas, so a small move doesn't drop the hover
   // in the gaps between a thing's parts.
-  const skip = $$('.tw-nohit', scene);
-  skip.forEach((n) => { n.style.display = 'none'; });
-  const hitAreas = hots.map((h) => {
+  // The art itself remains clickable. Add the forgiving space between
+  // parts only for visible buildings, after the camera has settled.
+  const pendingHits = new Set(hots);
+  const makeHitArea = (h) => {
     const parts = h.firstElementChild && h.firstElementChild.tagName === 'g' ? [...h.firstElementChild.children] : [...h.children];
-    const hit = document.createElementNS(NS, 'g');
+    const hit = document.createElementNS(NS, 'path');
+    let outline = '';
     hit.setAttribute('class', 'tw-hit');
     const back = h.getCTM().inverse();
     parts.forEach((p) => {
@@ -606,18 +615,25 @@ onmessage = async ({ data: j }) => {
       if (p.matches('.tw-nohit, .tw-snowimg, .tw-snowy, .tw-textsnow')) return;
       let b; try { b = p.getBBox(); } catch (e) { return; }
       if (!b || b.width * b.height === 0) return;
-      const m = back.multiply(p.getCTM()), pt = world.createSVGPoint();
-      const xs = [], ys = [];
-      [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].forEach(([x, y]) => { pt.x = x; pt.y = y; const q = pt.matrixTransform(m); xs.push(q.x); ys.push(q.y); });
-      const x0 = Math.min(...xs), y0 = Math.min(...ys);
-      const r = document.createElementNS(NS, 'rect');
-      r.setAttribute('x', x0 - 1); r.setAttribute('y', y0 - 1); r.setAttribute('width', Math.max(...xs) - x0 + 2); r.setAttribute('height', Math.max(...ys) - y0 + 2);
-      hit.appendChild(r);
+      const m = back.multiply(p.getCTM());
+      // Transform the centre and the two half-extents of each rectangle.
+      const x = b.x + b.width / 2, y = b.y + b.height / 2;
+      const dx = (Math.abs(m.a * b.width) + Math.abs(m.c * b.height)) / 2 + 1;
+      const dy = (Math.abs(m.b * b.width) + Math.abs(m.d * b.height)) / 2 + 1;
+      outline += `M${m.a*x + m.c*y + m.e - dx} ${m.b*x + m.d*y + m.f - dy}h${2*dx}v${2*dy}h${-2*dx}Z`;
     });
+    hit.setAttribute('d', outline);
     return hit;
-  });
-  hots.forEach((h, i) => h.prepend(hitAreas[i]));
-  skip.forEach((n) => { n.style.display = ''; });
+  };
+  const prepareHits = () => {
+    const ready = [...pendingHits].filter(h => !h.closest('.tw-culled'));
+    if (!ready.length) return;
+    const skip = ready.flatMap(h => $$('.tw-nohit', h));
+    skip.forEach(n => { n.style.display = 'none'; });
+    const paths = ready.map(makeHitArea);
+    ready.forEach((h, i) => { h.prepend(paths[i]); pendingHits.delete(h); });
+    skip.forEach(n => { n.style.display = ''; });
+  };
 
   /* ---------------------------------------------------------- the lean in */
   let arrived = false;
@@ -687,27 +703,24 @@ onmessage = async ({ data: j }) => {
      so once the camera settles, those well out of sight wait where they are
      (paused, not reset) until the camera brings them back. */
   let stageT = 0, offstage = new Set();
-  // column: anything above or below the view still counts as in it (the
-  // opening glides straight down through all of it)
-  const restage = (column) => {
+  const restage = () => {
     stageT = 0;
     if (!stage.clientWidth) return; // Resizing back to the street queues a fresh pass.
-    if (scene.classList.contains('tw-moving')) { queueRestage(); return; }
+    if (scene.matches('.tw-moving, .tw-zooming')) return; // Camera completion queues a fresh pass.
     const w = innerWidth, h = innerHeight, mx = w * .25, my = h * .25;
     const away = new Set();
-    for (const a of scene.getAnimations({ subtree: true })) {
+    const onstage = $$('.tw-slice:not(.tw-culled)', scene);
+    for (const a of onstage.flatMap(box => box.getAnimations({ subtree: true }))) {
       const t = a.effect?.target;
       if (!t || typeof CSSAnimation === 'undefined' || !(a instanceof CSSAnimation) || away.has(t)) continue;
-      let out = !!t.closest('.tw-culled');
-      if (!out) {
-        const r = t.getBoundingClientRect();
-        out = (r.width || r.height) > 0 && (r.right < -mx || r.left > w + mx || (!column && (r.bottom < -my || r.top > h + my)));
-      }
-      if (out) away.add(t);
+      const r = t.getBoundingClientRect();
+      if ((r.width || r.height) > 0 && (r.right < -mx || r.left > w + mx ||
+          (r.bottom < -my || r.top > h + my))) away.add(t);
     }
     for (const t of offstage) if (!away.has(t)) t.classList.remove('tw-offstage');
     for (const t of away) if (!offstage.has(t)) t.classList.add('tw-offstage');
     offstage = away;
+    prepareHits();
     if (bakeJobs.length && !baking && !bakeT) bakeT = setTimeout(pumpBakes, 0);
   };
   const queueRestage = () => { clearTimeout(stageT); stageT = setTimeout(restage, 120); };
@@ -717,7 +730,7 @@ onmessage = async ({ data: j }) => {
   const makePlane = selector => {
     const element = $(selector, scene);
     return { element, baseDensity: 0, slices: [...element.children].map(box => ({
-      box, art: box.firstElementChild, bounds: box.dataset.bounds?.split(' ').map(Number)
+      box, outside: box.classList.contains('tw-culled'), art: box.firstElementChild, bounds: box.dataset.bounds?.split(' ').map(Number)
     })) };
   };
   const skyPlane = makePlane('.tw-sky-plane'), streetPlane = makePlane('.tw-street-plane');
@@ -725,6 +738,13 @@ onmessage = async ({ data: j }) => {
   const skyY = y => y - (y - (BOTTOM - vh)) * .12;
   const planeTransform = (plane, x, y, density) =>
     `translate3d(${-x * density}px, ${-y * density}px, 0) scale(${density / plane.baseDensity})`;
+  // A 2x display needs four times as many pixels for every spare tile.
+  // Limit the street margin there without changing visible detail.
+  const streetPad = chromium && devicePixelRatio >= 2 ? .32 : .58;
+  const sliceTransform = (base, density) => {
+    const resize = base === density ? '' : `scale(${base / density})`;
+    return (resize + ' translateZ(0)').trim();
+  };
   const movePlane = (plane, x, y, w, h, density, moving, sweep) => {
     // Finish at the actual display scale. Leaving opposing scale transforms
     // on the layers can make the compositor reuse a low-resolution raster.
@@ -778,7 +798,7 @@ onmessage = async ({ data: j }) => {
         8192 / ((devicePixelRatio || 1) * Math.max(right - left, bottom - top))
       );
       const sweepDensity = sweep && viewportWidth / (visibleRight - visibleLeft);
-      const paintDensity = sweep?.streetReturn ? sweep.endDensity :
+      const paintDensity = sweep?.fixedDensity ? sweep.endDensity :
         detail ? Math.min(sweep.targetDensity, rasterLimit) : sweep ? Math.min(Math.max(sweepDensity, sweep.floorDensity || 0), sweep.startDensity) : density;
       const cache = slice.cache;
       // On the return trip, reuse a detailed layer that's already painted
@@ -786,19 +806,19 @@ onmessage = async ({ data: j }) => {
       const reuseDetail = sweep && density > sweep.endDensity && cache?.detail;
       if (cache && left >= cache.left && top >= cache.top &&
           right <= cache.right && bottom <= cache.bottom &&
-          (sweep ? (detail || sweep.streetReturn ? cache.density === paintDensity : reuseDetail || cache.density <= paintDensity * 1.45) :
+          (sweep ? (detail || sweep.fixedDensity ? cache.density === paintDensity : reuseDetail || cache.density <= paintDensity * 1.45) :
             moving ? density < cache.density * 2.4 : density === cache.density)) {
         if (cache.base !== base) {
           cache.base = base;
           box.style.left = cache.left * base + 'px';
           box.style.top = cache.top * base + 'px';
-          box.style.transform = base === cache.density ? 'translateZ(0)' : `scale(${base / cache.density}) translateZ(0)`;
+          box.style.transform = sliceTransform(base, cache.density);
         }
         continue;
       }
       // Zoom bounds already cover every intermediate frame. Extra margins
       // are only needed for open-ended panning.
-      const padX = sweep ? 0 : w * (closeup ? .08 : .58);
+      const padX = sweep ? 0 : w * (closeup ? .08 : streetPad);
       // At street level the camera only pans horizontally.
       const padY = sweep ? 0 : closeup ? h * .08 : 1;
       const x0 = bounds ? Math.max(bounds[0], left - padX) : left - padX;
@@ -816,7 +836,7 @@ onmessage = async ({ data: j }) => {
       box.style.top = y0 * base + 'px';
       box.style.width = (x1 - x0) * paintDensity + 'px';
       box.style.height = (y1 - y0) * paintDensity + 'px';
-      box.style.transform = base === paintDensity ? 'translateZ(0)' : `scale(${base / paintDensity}) translateZ(0)`;
+      box.style.transform = sliceTransform(base, paintDensity);
       art.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
     }
     if (plane.later?.length) readyLater();
@@ -861,80 +881,34 @@ onmessage = async ({ data: j }) => {
   const setVB = (b) => placeVB(b, false);
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const SWEEP_SPAN = 3.2;
-  const canCapture = chromium && typeof scene.startViewTransition === 'function';
-  if (canCapture) scene.classList.add('tw-capture-viewport');
+  // Chrome's view-transition snapshots can drop individual SVG tiles on
+  // the return frame. Keep two live planes at street density instead. During
+  // zoom only their transforms change, never the resolution of the artwork.
+  if (chromium) {
+    scene.classList.add('tw-live-camera');
+    for (const plane of [skyPlane, streetPlane]) plane.element.style.willChange = 'transform';
+  }
   let zoomUntil = 0;
   const zooming = () => scene.classList.contains('tw-zooming') || performance.now() < zoomUntil;
   let cameraMotion = [];
-  let cameraCapture;
   const stopCamera = () => {
     cancelAnimationFrame(anim);
-    if (cameraCapture) {
-      // Chrome rejects ready if a resize or another camera move skips capture.
-      cameraCapture.skipTransition();
-      cameraCapture = null;
-      scene.classList.remove('tw-return-capture', 'tw-return-showroom', 'tw-approach', 'tw-zooming', 'tw-moving');
-    }
     for (const motion of cameraMotion) motion.cancel();
     cameraMotion = [];
   };
   const tween = (to, ms = 850, fn = ease, done, { streetReturn = false, showroomReturn = false, preparedPan, onStart } = {}) => {
-    if (streetReturn && canCapture && cameraMotion.length) {
-      // A close during the opening animation must capture the visible pose.
-      for (const motion of cameraMotion) motion.commitStyles();
-    }
     stopCamera();
     zoomUntil = reduced ? 0 : performance.now() + ms + 40;
     if (reduced) { setVB(to); onStart?.(); done?.(); return; }
     // While the scene moves the glow steps aside (redrawing it at every
     // step of the zoom is the expensive part) and comes back when it lands.
     const from = vb.slice();
-    // Deep zooms can leave holes as Chrome rasterizes the live SVG tiles
-    // at several scales. Animate a viewport-sized capture of the street and
-    // keep the sharp close-up over it until it shrinks into place.
-    // An interrupted cross-town trip can have scenery between the two views.
-    // Use the live camera there so that intervening scenery stays visible.
-    const approach = !streetReturn && (cur === 'adt' || cur === 'toyota') && to[2] < from[2] && from[2] === vw;
-    const wideView = approach ? from : to;
-    const detailView = approach ? to : from;
-    const fits = detailView[0] >= wideView[0] - 1 && detailView[1] >= wideView[1] - 1 &&
-      detailView[0] + detailView[2] <= wideView[0] + wideView[2] + 1 &&
-      detailView[1] + detailView[3] <= wideView[1] + wideView[3] + 1;
-    if (canCapture && (streetReturn || approach) && fits) {
-      const ratio = detailView[2] / wideView[2];
-      const dx = (detailView[0] - wideView[0]) * viewportWidth / wideView[2];
-      const dy = (detailView[1] - wideView[1]) * viewportWidth / wideView[2];
-      scene.classList.toggle('tw-approach', !!approach);
-      scene.style.setProperty('--return-inset', `translate(${dx}px, ${dy}px) scale(${ratio})`);
-      scene.style.setProperty('--return-start', `translate(${-dx / ratio}px, ${-dy / ratio}px) scale(${1 / ratio})`);
-      scene.style.setProperty('--return-ms', ms + 'ms');
-      scene.classList.toggle('tw-return-showroom', showroomReturn);
-      scene.classList.add('tw-return-capture', 'tw-zooming');
-      const capture = scene.startViewTransition(() => {
-        if (cameraCapture !== capture) return;
-        setVB(to);
-        onStart?.();
-      });
-      cameraCapture = capture;
-      // A skipped transition still applies the target view.
-      capture.ready.catch(() => {});
-      capture.finished.then(() => {
-        if (cameraCapture !== capture) return;
-        cameraCapture = null;
-        zoomUntil = 0;
-        scene.classList.remove('tw-return-capture', 'tw-return-showroom', 'tw-approach', 'tw-zooming', 'tw-moving', 'tw-glide');
-        syncActors();
-        queueRestage();
-        done?.();
-      });
-      return;
-    }
     scene.classList.add('tw-moving', 'tw-zooming'); scene.classList.toggle('tw-glide', ms >= 2000);
     const targetDensity = viewportWidth / to[2];
     const startDensity = viewportWidth / from[2];
     // On partial views the camera must remain live. Chrome can lose
     // tiles if the whole street is enlarged to the target resolution.
-    const focus = !(chromium && (cur === 'adt' || cur === 'toyota')) && targetDensity > startDensity ?
+    const focus = !chromium && targetDensity > startDensity ?
       $('.tw-hot.tw-cur, [data-memory].memory-open', scene)?.closest('.tw-slice') : null;
     const sweep = (sky) => {
       const x = b => b[0] * (sky ? .4 : 1);
@@ -947,29 +921,33 @@ onmessage = async ({ data: j }) => {
       const span = Math.max((right - left) / Math.max(from[2], to[2]), (bottom - top) / Math.max(from[3], to[3]));
       if (span > SWEEP_SPAN) return;
       // Give the return view a small guard band for fractional tile edges.
-      const padX = streetReturn ? to[2] * .08 : 0;
-      const padY = streetReturn ? to[3] * .08 : 0;
+      const padX = chromium ? vw * .12 : streetReturn ? to[2] * .08 : 0;
+      const padY = chromium ? 2 : streetReturn ? to[3] * .08 : 0;
       return {
         bounds: [left - padX, top - padY, right + padX, bottom + padY],
-        streetReturn,
-        targetDensity: streetReturn || (focus && !sky) ? targetDensity : undefined,
+        fixedDensity: chromium || streetReturn,
+        targetDensity: chromium ? scale : streetReturn || (focus && !sky) ? targetDensity : undefined,
         startDensity,
         // Never paint the street softer than a trip at the old 1.55 limit
         // did, however wide the trip; memory stays bounded by SWEEP_SPAN.
         floorDensity: startDensity / 1.55,
-        endDensity: targetDensity,
+        endDensity: chromium ? scale : targetDensity,
         focus: sky ? null : focus
       };
     };
     const sweeps = preparedPan ?? (ms < 2000 ? [sweep(false), sweep(true)] : undefined);
-    const compositorReturn = streetReturn && (chromium || showroomReturn) && sweeps?.every(Boolean) && !!scene.animate;
+    const fixed = chromium && !preparedPan && sweeps?.every(Boolean);
+    const compositorReturn = !chromium && streetReturn && showroomReturn && sweeps?.every(Boolean) && !!scene.animate;
     const interpolate = u => {
       const k = fn(clamp(u, 0, 1));
       return from.map((v, i) => v + (to[i] - v) * k);
     };
-    let t0;
+    let t0, previous;
     const f = (t) => {
-      if (t0 === undefined) { t0 = t; onStart?.(); }
+      if (t0 === undefined) { t0 = previous = t; onStart?.(); }
+      // Don't jump across the entire building after a slow card layout.
+      if (fixed) t0 += Math.max(0, t - previous - 50);
+      previous = t;
       const u = (t - t0) / ms;
       if (u < 1) {
         const current = interpolate(u);
@@ -984,19 +962,26 @@ onmessage = async ({ data: j }) => {
         anim = requestAnimationFrame(f);
       } else {
         // Install the final transforms beneath the animations before releasing them.
-        if (compositorReturn && cameraMotion.length) placeVB(to, true, sweeps);
+        if (fixed || (compositorReturn && cameraMotion.length)) placeVB(to, true, sweeps);
         stopCamera();
         if (streetReturn) zoomUntil = 0;
         scene.classList.remove('tw-moving', 'tw-zooming', 'tw-glide');
-        setVB(to);
+        if (fixed) {
+          // Replacing the SVG viewBoxes on this frame discards the tiles
+          // that are still on screen. The next pan naturally recrops them.
+          syncActors();
+          // The same street tiles remain in use in the close-up. Reclassifying
+          // their effects as offscreen here would rebuild them on the way back.
+          if (streetReturn) queueRestage();
+        } else setVB(to);
         done?.();
       }
     };
     const start = t => {
       // Keep the prepared return tiles on the same transform path as a pan,
       // so WebKit doesn't swap a separately animated backing store at the end.
-      if (compositorReturn || (!streetReturn && sweeps?.every(Boolean) && scene.animate)) {
-        const steps = Math.ceil(ms / 12);
+      if (!fixed && (compositorReturn || (!streetReturn && sweeps?.every(Boolean) && scene.animate))) {
+        const steps = Math.ceil(ms / (preparedPan ? 50 : 16));
         const frames = Array.from({ length: steps + 1 }, (_, i) => interpolate(i / steps));
         cameraMotion = [streetPlane, skyPlane].map((plane, i) => {
           const keyframes = frames.map(([x, y, w]) => ({
@@ -1010,7 +995,7 @@ onmessage = async ({ data: j }) => {
       f(t);
     };
     if (from[2] !== to[2] && sweeps?.some(Boolean)) {
-      // Prepare both Chromium return layers together so there is a full paint
+      // Prepare both showroom return layers together so there is a full paint
       // before they move. Other transitions can spread setup over two frames.
       placeVB(from, true, compositorReturn ? sweeps : [sweeps[0], undefined]);
       zoomUntil += 80;
@@ -1087,6 +1072,11 @@ onmessage = async ({ data: j }) => {
   const flyAway = () => { const b = $('.tw-bfly', scene); if (!b || tw.classList.contains('bfly-away')) return; tw.classList.add('bfly-away'); setTimeout(() => b.remove(), 4200); };
   const loader = document.getElementById('pageLoader');
   const startBar = () => { if (barOn) return; barOn = true; paintBar(); };
+  if (loader && document.documentElement.classList.contains('is-loading')) {
+    // Start behind the language picker. The camera sees the opening
+    // column first, followed by the rest of the street and its cards.
+    loader.townArt = Promise.resolve().then(warmTown);
+  }
   if (!reduced && loader && document.documentElement.classList.contains('is-loading')) {
     intro = true;
     const introLock = new AbortController();
@@ -1111,27 +1101,14 @@ onmessage = async ({ data: j }) => {
       return { bounds: [x, y(departure[1]), x + vw, y(arrival[1]) + vh], startDensity: viewportWidth / vw, endDensity: viewportWidth / vw };
     });
     placeVB(departure, true, panLayers);
-    restage(true);
-    // While the paper still covers the street, the pictures along the opening
-    // pan must have arrived, so none pops in late on a slow connection; the
-    // loader waits on this (capped). Each also starts decoding now, behind
-    // the paper, rather than the first time the pan draws it.
-    const seen = new Set();
-    loader.townArt = Promise.all($$('.tw-slice:not(.tw-culled) image', scene).map((im) => {
-      const src = im.getAttribute('href');
-      if (!src || seen.has(src)) return null;
-      seen.add(src);
-      const pic = new Image();
-      pic.decoding = 'async';
-      const arrived = new Promise((done) => { pic.onload = pic.onerror = done; });
-      pic.src = src;
-      arrived.then(() => pic.decode?.().catch(() => {}));
-      return pic.complete ? null : arrived;
-    }));
+    // Do this before the wink. A camera class change at take-off would
+    // restart the street's SVG animations during the shortest loader beat.
+    scene.classList.add('tw-moving', 'tw-zooming', 'tw-glide');
+    prepareHits();
     let begun = false;
     const begin = () => {
       if (begun) return; begun = true;
-      if (!intro || cur) { endIntro(); setTimeout(flyAway, 1200); return; }
+      if (!intro || cur) { scene.classList.remove('tw-moving', 'tw-zooming', 'tw-glide'); endIntro(); setTimeout(flyAway, 1200); return; }
       const target = view();
       const prepared = target.every((value, i) => value === arrival[i]) && vb.every((value, i) => value === departure[i]);
       tween(target, INTRO, glideDown, undefined, { preparedPan: prepared ? panLayers : undefined });
@@ -1283,9 +1260,7 @@ onmessage = async ({ data: j }) => {
     if (n) { $('span', nextB).textContent = n.school ? 'UF' : n.short; nextB.dataset.id = n.id; }
     nextB.style.marginLeft = 'auto';
   };
-  // A card's photos are only fetched once its card opens. Any that aren't in
-  // yet wait on a soft placeholder and fade in once decoded, rather than
-  // popping in half-drawn.
+  // Cache misses and evicted images still get a placeholder on open.
   const photosIn = (root) => {
     for (const img of root.querySelectorAll('img')) {
       if (img.complete && img.naturalWidth) continue;
@@ -1350,6 +1325,42 @@ onmessage = async ({ data: j }) => {
       alt: 'Me as a child with the red and blue tricycle.',
     },
   };
+  async function warmTown() {
+    const sources = new Set();
+    const add = src => { if (src && !src.startsWith('data:')) sources.add(src); };
+    for (const selector of ['.tw-slice:not(.tw-culled) image', 'image']) {
+      for (const node of $$(selector, scene)) add(node.getAttribute('href'));
+    }
+    const addLogo = name => { if (name) add('assets/logos/opt/' + name + '.webp'); };
+    for (const role of Object.values(D.roles)) {
+      role.photos?.forEach(add);
+      role.steps?.forEach(([src]) => add(src));
+      role.logo?.forEach(addLogo);
+      role.letters?.forEach(letter => addLogo(letter[3]));
+      add(role.gator);
+    }
+    for (const photo of Object.values(photos)) add('assets/images/town/' + photo.file);
+    add('assets/images/resume-page.webp');
+    add('assets/images/town/reset-town.png');
+
+    // A small pool avoids a burst of simultaneous full-size decodes.
+    // Keep the decoded pictures reachable through the opening flight.
+    const queue = sources.values();
+    const pictures = [];
+    let complete = 0;
+    async function worker() {
+      for (const src of queue) {
+        const image = new Image();
+        pictures.push(image);
+        image.decoding = 'async';
+        image.src = src;
+        try { await image.decode(); } catch { /* A missing image cannot lock the entrance. */ }
+        loader.townProgress = ++complete / sources.size;
+      }
+    }
+    await Promise.all(Array.from({ length: 5 }, worker));
+    return pictures;
+  }
   const keepsakeFrame = () => {
     const { item, card } = keepsake;
     const [x, y] = item.dataset.anchor.split(' ').map(Number);
@@ -1536,6 +1547,7 @@ onmessage = async ({ data: j }) => {
   nextB.addEventListener('click', () => open(nextB.dataset.id));
   scene.addEventListener('click', () => { if (!dragged) { if (keepsake) closeKeepsake(); else close(); } });
   document.addEventListener('keydown', (e) => {
+    if (!/^(Escape|Arrow.*|Page.*|Home|End)$/.test(e.key)) return;
     if ($('.tw-resume-dialog[open]') || !stage.clientWidth || e.target.closest('select, input, textarea, [role="menu"]')) return;
     if (keepsake) {
       if (e.key === 'Escape') closeKeepsake(true);
@@ -1600,7 +1612,14 @@ onmessage = async ({ data: j }) => {
     if (intro || zooming() || document.documentElement.classList.contains('is-loading') || cur || keepsake) return;
     if (sliding) { pendingHover = id; return; }
     clearTimeout(offT);
-    if (id) { if (id !== over) { over = id; glow(id); showLabel(id); } return; }
+    if (id) {
+      if (id !== over) { over = id; showLabel(id); }
+      // Skip expensive SVG filters when a pointer only crosses a stop.
+      if (lit !== id) {
+        offT = setTimeout(() => { if (over === id && !cur && !sliding && !zooming()) glow(id); }, 75);
+      }
+      return;
+    }
     if (!over) return;
     offT = setTimeout(() => { over = null; glow(null); hideLabel(); }, 160);
   };
@@ -1888,8 +1907,10 @@ onmessage = async ({ data: j }) => {
   let snowV = 0, fallV = 0, settleT = 0;
   let settleAt = 0;
   // Keep weather changes off the thousands of unrelated SVG descendants.
-  const snowSurfaces = $$('.tw-leaf, .tw-leaf2, .tw-pine1, .tw-pine2, .tw-tuft, .tw-flowers, .tw-snowcap, .tw-roof-snow, .tw-snowground, .tw-snowslope, .tw-snowimg, .tw-textsnow', scene);
-  const fallSurfaces = $$('.tw-leaf, .tw-leaf2, .tw-grass, .tw-tuft', scene);
+  // The lawn snow rectangle already covers the flowers. Changing --snow
+  // on their parent also invalidates hundreds of SVG <use> instances.
+  const snowSurfaces = $$('.tw-leaf, .tw-leaf2, .tw-pine1, .tw-pine2, .tw-tuft, .tw-snowcap, .tw-roof-snow, .tw-snowground, .tw-snowslope, .tw-snowimg, .tw-textsnow', scene).filter(el => !el.closest('#twMeadowSpray'));
+  const fallSurfaces = $$('.tw-leaf, .tw-leaf2, .tw-grass, .tw-tuft', scene).filter(el => !el.closest('#twMeadowSpray'));
   const settle = () => {
     const ts = wx === 'snow' ? 1 : 0, tf = wx === 'fall' ? 1 : 0;
     const now = performance.now(), dt = settleAt ? Math.min(0.6, (now - settleAt) / 1000) : 0; settleAt = now;

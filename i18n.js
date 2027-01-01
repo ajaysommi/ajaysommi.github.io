@@ -52,9 +52,8 @@
   var asked = params.get('lang');
   // A refresh asks again, fresh, with nothing marked.
   // The reload that follows a choice made in the card doesn't count.
-  var JUST = 'site-lang-chose', chose = false, refreshed = false;
-  try { chose = sessionStorage.getItem(JUST) === '1'; sessionStorage.removeItem(JUST); } catch (e) {}
-  try { refreshed = performance.getEntriesByType('navigation')[0].type === 'reload'; } catch (e) {}
+  var JUST = 'site-lang-chose', chose = false;
+  try { chose = asked === saved && known(saved) && sessionStorage.getItem(JUST) === saved; sessionStorage.removeItem(JUST); } catch (e) {}
   // Only Sommiville asks (the classic site and the other pages load as they
   // always did, in the language chosen there). Phones, and phones on their
   // side, are left exactly as before: English, and nothing to choose.
@@ -62,7 +61,9 @@
   var townPage = !root.classList.contains('classic') && !!document.querySelector('#pageLoader .town-paint-paper');
   var desktop = matchMedia('(min-width: 720px) and (hover: hover) and (pointer: fine)');
   var canPick = function () { return townPage && window.self === window.top && desktop.matches; };
-  var forcePick = canPick() && (asked === 'pick' || (refreshed && !chose && !known(asked)));
+  // A saved preference is for the other pages. A fresh desktop visit
+  // always asks, except for explicit links and an in-town language switch.
+  var forcePick = canPick() && !known(asked) && !chose;
   var lang = known(asked) ? asked : small ? 'en' : (saved || 'en');
 
   /* ---------------------------------------------------------------- the engine */
@@ -405,6 +406,9 @@
     }));
   }
   if (chose && canPick() && loader) {
+    var clean = new URL(location.href);
+    clean.searchParams.delete('lang');
+    history.replaceState(history.state, '', clean.href);
     try {
       var position = sessionStorage.getItem('town-lang-x');
       sessionStorage.removeItem('town-lang-x');
@@ -429,9 +433,9 @@
     paintLanguages(cover, true).then(function () { reload(code); });
   }
   var reload = function (code) {
-    try { localStorage.setItem(STORE, code); sessionStorage.setItem(JUST, '1');
+    try { localStorage.setItem(STORE, code); sessionStorage.setItem(JUST, code);
       document.dispatchEvent(new Event('town:save-language-position')); } catch (e) {}
-    var u = new URL(location.href); u.searchParams.delete('lang');
+    var u = new URL(location.href); u.searchParams.set('lang', code);
     location.replace(u.href);
   };
   var greeting = null, released = false;
@@ -439,14 +443,14 @@
     if (!node) return;
     var gone = function () { node.remove(); };
     if (typeof node.animate !== 'function') { gone(); return; }
-    var a = node.animate([{ opacity: getComputedStyle(node).opacity }, { opacity: 0 }], { duration: ms, easing: 'ease', fill: 'forwards' });
+    var a = node.animate([{ opacity: 0, offset: 1 }], { duration: ms, easing: 'ease', fill: 'forwards' });
     a.onfinish = gone; setTimeout(gone, ms + 200);
   };
   var choose = function (code) {
     if (!canPick() || !known(code)) return;
     var card = document.querySelector('.lang-float');
     if (card && code === lang) { closeCard(); return; }
-    if (switching || (holding && released)) return;
+    if (switching || (!card && released)) return;
     if (card) { switchInTown(card, code); return; }
     // after the loading screen, a change starts the page over in the new language
     if (!loader || !loader.isConnected || loader.classList.contains('is-flying') || (applied && applied !== code) || (lang !== 'en' && code === 'en' && applied)) {
@@ -454,29 +458,18 @@
     }
     lang = code; save(code);
     root.classList.add('lang-chosen');
-    if (forcePick && history.replaceState) { var u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(history.state, '', u.href); }
+    if (asked === 'pick' && history.replaceState) { var u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(history.state, '', u.href); }
     var translated = within(apply(code), 3000);
     if (!holding) { translated.then(gateDone, gateDone); return; }
-    // The picker and the greeting go; then the bar comes up and fills, as it
-    // always has, and the loading screen carries on from there (script.js
-    // waits on the gate: the bar, then the smile and the flight to the corner).
+    // The loader owns the fill and bounce. Release it after the picker
+    // fades, with the chosen language ready for the progress captions.
     released = true;
-    if (picker) { picker.style.pointerEvents = 'none'; fadeOut(picker, 320); }
+    picker.style.pointerEvents = 'none';
+    fadeOut(picker, 320);
     if (greeting) { greeting.stop(); fadeOut(greeting.el, 320); }
     setTimeout(function () {
       holding = false; root.classList.remove('lang-hold');
-      var line = loader.querySelector('.m-load-line');
-      var still = matchMedia('(prefers-reduced-motion: reduce)').matches || root.dataset.motion === 'reduced';
-      var filled = new Promise(function (r) {
-        if (!line || still) { r(); return; }
-        if (typeof line.animate === 'function') line.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
-        var barAnimations = line.getAnimations({ subtree: true }).filter(function (animation) {
-          return animation.animationName === 'm-line-hit' || animation.animationName === 'm-line-fill';
-        });
-        Promise.allSettled(barAnimations.map(function (animation) { return animation.finished; }))
-          .then(function () { setTimeout(r, 60); });
-      });
-      Promise.all([translated, filled]).then(gateDone, gateDone);
+      translated.then(gateDone, gateDone);
     }, 340);
   };
 
@@ -549,33 +542,50 @@
   // A first visit (or a refresh) waits on the mark, the greeting and the
   // picker. Otherwise the loading screen runs as it always has, in the
   // language from before.
-  if (loader && canPick() && typeof window.createTownGreeting === 'function' && root.classList.contains('is-loading') && (forcePick || (!saved && !known(asked)))) {
+  if (loader && forcePick) {
     holding = true;
     root.classList.add('lang-hold');
     picker = buildPicker();
     picker.classList.add('in-step');
     loader.parentNode.insertBefore(picker, loader.nextSibling);
-    greeting = window.createTownGreeting(function () {
-      if (!holding || released) return;
+    // Size the ellipse once per resize. Each button can then orbit on
+    // the compositor without laying out its flag and label every frame.
+    var sizing = new ResizeObserver(function (entries) {
+      var rect = entries[0].contentRect;
+      if (rect.width && rect.height) {
+        var ratio = rect.height * .48 / (rect.width * .4);
+        picker.style.setProperty('--orbit-ratio', ratio);
+        picker.style.setProperty('--orbit-inverse', 1 / ratio);
+      }
+    });
+    sizing.observe(picker);
+    function revealChoices() {
+      if (!holding || released || picker.classList.contains('is-ready')) return;
       var paint = getComputedStyle(loader);
       picker.style.setProperty('--mark-water', paint.getPropertyValue('--paint-water').trim() || '#62889a');
       picker.style.setProperty('--mark-moss', paint.getPropertyValue('--paint-moss').trim() || '#718e80');
       picker.style.setProperty('--mark-linen', paint.getPropertyValue('--paint-linen').trim() || 'none');
       picker.classList.add('is-ready');
-    });
-    (loader.querySelector('.m-load-bar') || loader).appendChild(greeting.el);
+    }
+    // The decorative canvas must never be a dependency of the controls.
+    if (typeof window.createTownGreeting === 'function') {
+      try { greeting = window.createTownGreeting(revealChoices); } catch (e) {}
+    }
+    if (greeting) (loader.querySelector('.m-load-bar') || loader).appendChild(greeting.el);
     // Count from the mark's actual entrance, even on a slow first paint.
     var greetingStarted = false;
     // (and if the loading screen ever goes some other way, they go with it)
     var goes = new MutationObserver(function () {
       if (!greetingStarted && holding && !released && loader.classList.contains('is-go')) {
         greetingStarted = true;
-        greeting.start(750);
+        setTimeout(revealChoices, greeting ? 1600 : 0);
+        if (greeting) greeting.start(750);
       }
       if (loader.classList.contains('is-smiling') || loader.classList.contains('is-flying') || !loader.isConnected ||
           !root.classList.contains('is-loading')) {
         if (picker && picker.isConnected) fadeOut(picker, 300);
         if (greeting) { greeting.stop(); if (greeting.el.isConnected) fadeOut(greeting.el, 300); }
+        sizing.disconnect();
         goes.disconnect();
       }
     });
@@ -637,7 +647,8 @@
     if (!canPick()) {
       closeCard();
       if (holding && !released) {
-        greeting.stop(); greeting.el.remove(); picker.remove();
+        if (greeting) { greeting.stop(); greeting.el.remove(); }
+        sizing.disconnect(); picker.remove();
         holding = false; released = true;
         root.classList.remove('lang-hold');
         within(apply(lang), 2500).then(gateDone, gateDone);

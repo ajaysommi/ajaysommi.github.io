@@ -49,7 +49,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
   const townReady = (page) => page.waitForFunction(() => document.querySelector('#town')?._poke && !document.querySelector('#town.intro, html.is-loading'), undefined, { timeout: 60000 });
-  await visit('town', 'index.html', desktop, async (page, snap, open) => {
+  await visit('town', 'index.html?lang=en', desktop, async (page, snap, open) => {
     await townReady(page);
     await wait(1500);
     // the places with a card (some spots on the street are links to other pages)
